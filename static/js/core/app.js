@@ -1188,38 +1188,56 @@
         showNext();
     }
 
-    function initDisclosureMenus(root = document) {
-        const menus = Array.from(root.querySelectorAll('.account-menu, .notification-menu, [data-mobile-search]'));
-        if (!menus.length) return;
 
-        document.addEventListener('click', (event) => {
-            menus.forEach((menu) => {
-                if (!menu.contains(event.target)) menu.removeAttribute('open');
-            });
+function initDisclosureMenus(root = document) {
+    const menus = Array.from(root.querySelectorAll(
+        '.account-menu, .notification-menu, [data-mobile-search], .action-menu'
+    ));
+    
+
+    // Kliknięcie poza menu zamyka je.
+    document.addEventListener('click', event => {
+        menus.forEach(menu => {
+            if (!menu.contains(event.target)) {
+                menu.open = false;
+            }
+        });
+    });
+
+    // Escape zamyka menu.
+    document.addEventListener('keydown', event => {
+        if (event.key !== 'Escape') return;
+
+        menus.forEach(menu => {
+            if (!menu.open) return;
+
+            menu.open = false;
+            menu.querySelector('summary')?.focus();
+        });
+    });
+
+    // Zachowujemy obsługę wyszukiwarki mobilnej.
+    root.querySelectorAll('[data-mobile-search]').forEach(menu => {
+        const input = menu.querySelector('input[type="search"]');
+
+        menu.addEventListener('toggle', () => {
+            if (menu.open) {
+                window.requestAnimationFrame(
+                    () => input?.focus()
+                );
+            }
         });
 
-        document.addEventListener('keydown', (event) => {
-            if (event.key !== 'Escape') return;
-            menus.forEach((menu) => {
-                if (!menu.open) return;
-                menu.removeAttribute('open');
+        menu.querySelectorAll('[data-mobile-search-close]').forEach(button => {
+            button.addEventListener('click', () => {
+                menu.open = false;
                 menu.querySelector('summary')?.focus();
             });
         });
+    });
+}
 
-        root.querySelectorAll('[data-mobile-search]').forEach((menu) => {
-            const input = menu.querySelector('input[type="search"]');
-            menu.addEventListener('toggle', () => {
-                if (menu.open) window.requestAnimationFrame(() => input?.focus());
-            });
-            menu.querySelectorAll('[data-mobile-search-close]').forEach((button) => {
-                button.addEventListener('click', () => {
-                    menu.removeAttribute('open');
-                    menu.querySelector('summary')?.focus();
-                });
-            });
-        });
-    }
+
 
     function initScrollableNavigation(root = document) {
         root.querySelectorAll('.subnav').forEach((navigation) => {

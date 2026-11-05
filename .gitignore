@@ -28,3 +28,4 @@ __pycache__/
 
 # Logi i pliki tymczasowe
 *.log
+graphify-out/

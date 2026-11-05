@@ -289,3 +289,93 @@
     background: var(--primary);
     color: #fff;
 }
+
+/* Uniwersalne menu dodatkowych akcji */
+
+.action-menu {
+    position: relative;
+    display: inline-block;
+}
+
+.action-menu > summary {
+    list-style: none;
+    cursor: pointer;
+    user-select: none;
+}
+
+.action-menu > summary::-webkit-details-marker {
+    display: none;
+}
+
+.action-menu > summary:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+}
+
+.action-menu-panel {
+    position: absolute;
+    top: calc(100% + .4rem);
+    right: 0;
+    z-index: 80;
+
+    display: none;
+    gap: .25rem;
+
+    width: max-content;
+    min-width: 12rem;
+    max-width: min(20rem, calc(100vw - 1.5rem));
+
+    padding: .35rem;
+
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: var(--shadow);
+}
+
+.action-menu[open] > .action-menu-panel {
+    display: grid;
+}
+
+.action-menu-panel form {
+    margin: 0;
+}
+
+.action-menu-item {
+    display: flex;
+    width: 100%;
+    min-height: var(--control-height);
+    align-items: center;
+    gap: .5rem;
+
+    padding: .65rem .75rem;
+
+    border: 1px solid transparent;
+    border-radius: var(--radius);
+    background: transparent;
+
+    color: var(--text);
+    font: inherit;
+    font-weight: 750;
+    text-align: left;
+    text-decoration: none;
+    white-space: normal;
+
+    cursor: pointer;
+}
+
+.action-menu-item:hover,
+.action-menu-item:focus-visible {
+    background: var(--primary-soft);
+    color: var(--primary-dark);
+}
+
+.action-menu-item--danger {
+    color: var(--danger);
+}
+
+.action-menu-item--danger:hover,
+.action-menu-item--danger:focus-visible {
+    background: var(--danger-soft);
+    color: var(--danger);
+}
