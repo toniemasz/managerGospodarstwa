@@ -78,7 +78,7 @@ def test_add_delivery_get_uses_formset_template_and_initial_row(delivery_client)
     assert b'delivery-row-template' in response.content
     assert response.content.count(b'price_per_kg_unit') >= 2
     assert b'Jednostka ceny' in response.content
-    assert b'app.js?v=20261014-audit' in response.content
+    assert b'/static/js/core/app.js' in response.content
 
 
 @pytest.mark.django_db

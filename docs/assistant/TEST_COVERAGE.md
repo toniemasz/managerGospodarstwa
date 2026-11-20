@@ -1,29 +1,61 @@
 # Dokumentacja testów i audyt pokrycia krytycznego
 
-Aktualizacja: 2026-10-14.
+Aktualizacja: 2026-11-20.
 
 ## 1. Zweryfikowany stan
 
-Pełny zestaw został uruchomiony na lokalnym, odizolowanym PostgreSQL 17.6:
+Pełny zestaw został uruchomiony na lokalnym, odizolowanym PostgreSQL 16.6:
 
 ```text
-622 passed — pełny przebieg końcowy na lokalnym PostgreSQL 17.6
+627 passed — pełny przebieg końcowy, 129,29 s; sows: 229 passed, 44,37 s
 Django 6.0.5
 pytest 9.0.3
 pytest-django 4.12.0
 ```
 
-Lokalne środowisko `.venv` używało Python 3.13.0. Docelowy runtime projektu i
-CI używają Python 3.12.7, dlatego CI pozostaje rozstrzygającą weryfikacją
-zgodności wersji Pythona.
+Ostatni pełny przebieg wykonano na Pythonie 3.13.0 i izolowanym PostgreSQL 16.6,
+z oboma adresami bazy jawnie skierowanymi na nowy, tymczasowy lokalny klaster.
+`test.sh` zatrzymano po 35 s bez odpowiedzi Dockera, przed rozpoczęciem pytest;
+pełny zestaw uruchomiono bezpośrednio przez `.venv/bin/pytest -q`.
+Weryfikacja z 2026-11-05 używała Pythona 3.12.7 i PostgreSQL 17.6.
+Nie łączono się z produkcyjną bazą. Weryfikacja odbyła się na macOS; Linux/Oracle
+Cloud i rzeczywiste ustawienia produkcyjne nadal wymagają potwierdzenia w CI
+oraz podczas osobnego audytu wdrożenia.
+
+Zmiana panelu szczepień z 2026-11-20 dodaje 5 przypadków: pusty panel oraz
+pominięcie/usunięcie dla jednej maciory w obu zakresach planu (ALL/SELECTED),
+z kontrolą audytu i braku rejestracji pozostałych szczepień. Rozszerzono
+istniejące testy jednego szczepienia i wielu grup o przycisk `type="button"`,
+domyślnie zaznaczone checkboxy przypisane do wspólnego formularza, jedno
+dołączenie skryptu i brak zapisów przy GET.
+
+Jednorazowo wykonano lokalne testy Playwright/Chrome na fikcyjnych danych:
+1 i 4 szczepienia, 3 grupy/terminy, pełny/pusty/częściowy wybór, ręczne zmiany,
+wielokrotne przełączanie i brak POST przy zaznaczaniu. Sprawdzono anulowanie
+i zatwierdzenie, pusty POST, zapis dokładnie 2 wybranych szczepień z różnych
+grup (wraz z cyklami i audytem), podwójne kliknięcie potwierdzenia, pominięcie,
+usunięcie dla maciory i zachowanie historii. Zaliczone również 60 wariantów
+UI: 5 szerokości × light/dark/system-light/system-dark × 3 gęstości,
+klawiatura/focus, długie polskie teksty, cel 44 px, brak globalnego overflow
+i błędów konsoli. Bez JS checkboxy działają, a przełącznik jest ukryty.
+Powiększenie sprawdzono przez CSS zoom 200% na desktopie; natywny zoom
+przeglądarki, czytnik ekranu i realne urządzenia pozostają do ręcznej kontroli.
+Nie dodano stałego runnera ani zależności Playwright do repozytorium.
+
+Naprawa z 2026-11-05 usunęła 45 awarii: przywrócono kontrakt
+`SowRepository.get_all_sows()` i klucz dashboardu `all_sows` oraz usunięto
+z testu dostaw zależność od konkretnego numeru wersji `app.js`.
+Zakres testów pozostał bez zmian. Najpierw zaliczono 240 testów macior i dostaw,
+następnie pełne 622 przypadki w 126,23 s. Przejście testów nie rozstrzyga
+pozostałych problemów wdrożeniowych wykrytych w audycie.
 
 Ponadto:
 
 - `python manage.py check` — bez błędów;
-- `makemigrations --check --dry-run` — brak zmian modeli (polecenie należy
+- `makemigrations --check --dry-run` — brak zmian modeli i migracji (polecenie należy
   wykonywać z jawnym, bezpiecznym `DATABASE_URL`; patrz `README.md` w tym
   katalogu);
-- kolekcja pytest — 622 przypadki;
+- kolekcja pytest — 627 przypadków;
 - błędy/warningi konsoli na ręcznie sprawdzonych ekranach — brak.
 
 Nie wykonano pomiaru pokrycia linii ani gałęzi. `coverage.py` i `pytest-cov` nie
@@ -39,8 +71,8 @@ jako procentu pokrycia kodu.
 | `farms` | 116 | ustawienia, cache, raporty, dashboardy, idempotencja, import/backup, UI HTML |
 | `feed` | 191 | calculators, models, actions, FIFO, współbieżność, workflow, widoki, migracje |
 | `sales` | 44 | modele, formularze, selectory, idempotencja, widoki, parser PDF, migracja |
-| `sows` | 224 | domena, builder zdarzeń, actions, formularze, widoki, współbieżność, migracje |
-| **Razem** | **622** | |
+| `sows` | 229 | domena, builder zdarzeń, actions, formularze, widoki, współbieżność, migracje |
+| **Razem** | **627** | |
 
 Parametryzacja powoduje, że liczba zebranych przypadków jest większa od liczby
 funkcji `test_*`.
@@ -83,7 +115,7 @@ Legenda:
 | Koszty | mocne | CRUD, koszt produkcji, izolacja, N+1, cache i powtórzony POST | edycja nie tworzy drugiego rekordu i nie wymaga tokenu create |
 | Sprzedaż | mocne dla logiki | sumy, formset, duplikaty, izolacja, PDF, typ/sygnatura/10 MB i powtórzony POST | pełny upload w realnej przeglądarce pozostaje manualny |
 | Statusy i zdarzenia macior | mocne | maszyna stanów, wspólny builder, actions, rollback, double-submit | pełny keyboard flow pozostaje manualny |
-| Szczepienia | mocne | harmonogramy, cykle, duplikaty, skip, historia, izolacja, query count | brak rzeczywistego równoległego zamknięcia cyklu |
+| Szczepienia | mocne | harmonogramy, cykle, duplikaty, wybór częściowy/wiele grup, pusty wybór, skip/exclude HTTP i audyt, historia, izolacja, query count; przełącznik zweryfikowany w Chrome | brak rzeczywistego równoległego zamknięcia cyklu i stałego runnera JS/E2E |
 | Przeniesienia prosiąt | mocne | bilans, anulowanie, farm scope, query count i współbieżność | konflikt w przeglądarce pozostaje manualny |
 | Upadki | mocne | typy, constraints, bilans, formularze i widoki | długie wartości wymagają kontroli wizualnej |
 | Backup/restore i CSV | mocne dla integralności | round-trip, preview, atomowość, replace/add, limit uploadu i rozpakowanego ZIP | restore produkcyjny pozostaje operacją wysokiego ryzyka |
@@ -98,7 +130,7 @@ Legenda:
 
 ## 5. Wniosek
 
-622 testy chronią wszystkie krytyczne luki wskazane w audycie: jednostkę ceny,
+627 testów chroni krytyczne luki wskazane w audycie: jednostkę ceny,
 współbieżność produkcji i podań, double-submit, granice uploadów, metody HTTP i
 CSRF. Smoke-test renderuje 38 głównych tras z `DEBUG=False`, w tym „Zużycie
 paszy”, i zabezpiecza wykryty brak `{% load feed_format %}`.

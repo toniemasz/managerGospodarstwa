@@ -32,6 +32,17 @@ Playwright/axe.
 
 ## Status rekomendacji
 
+Uzupełnienie 2026-11-20 — panel szczepień: nad wszystkimi grupami dodano
+przycisk „Odznacz wszystkie” / „Zaznacz wszystkie”, reagujący również na ręczny
+wybór. Wykorzystuje istniejące klasy przycisków i akcji, bez zmian CSS.
+Lokalna kontrola Chrome objęła 360/720/900/1024/1440 px,
+light/dark/system (oba warianty systemowe) i compact/standard/comfortable:
+60 wariantów bez globalnego overflow. Sprawdzono długie polskie nazwy, cel
+przycisku minimum 44 px, Tab/Space/Enter, widoczny focus, anulowanie dialogu,
+pusty panel i brak błędów konsoli. Przy wyłączonym JS przycisk jest ukryty,
+a ręczny wybór pozostaje dostępny. CSS zoom 200% sprawdzono na desktopie;
+natywny zoom, czytnik ekranu i fizyczne urządzenia nie były testowane.
+
 - usunięto podwójną jednostkę ceny i podwójne przeliczenie;
 - mobilne główne akcje, zakładki i ikony mają docelowy obszar około 44 px;
 - formset sprzedaży ma nazwy dostępności, jeden pusty wiersz, karty mobilne,

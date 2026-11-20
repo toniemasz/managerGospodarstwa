@@ -4,6 +4,71 @@ Wpisy są w kolejności od najnowszego. Ten plik nie zastępuje historii Git ani
 changelogu produktu. Zapisuje zmiany wpływające na mapę projektu, źródła prawdy,
 publiczne wejścia, krytyczne testy i wspólny UX.
 
+## 2026-11-20 — zaznaczanie wszystkich szczepień w panelu
+
+- `templates/sows/bulk_vaccinate.html`: jeden przycisk `type="button"` nad
+  wszystkimi grupami, z istniejącymi stylami; ukryty do inicjalizacji JS;
+- `static/js/pages/bulk-vaccinate.js`: przełączanie wszystkich checkboxów
+  przypisanych do formularza, aktualizacja tekstu po zmianie ręcznej oraz
+  `pageshow`; brak wysyłania formularza, zapisu lub pamiętania wyboru;
+- `sows/tests/integration/test_views.py`: kontrakt HTML, domyślne zaznaczenie
+  w wielu grupach, pusty panel oraz skip/exclude HTTP w obu zakresach planu,
+  z kontrolą audytu i braku rejestracji innych szczepień;
+- zaktualizowano mapę projektu, pokrycie testami i audyt UX.
+
+Backend, URL-e, modele, migracje, harmonogramy i zasady audytu pozostają bez
+zmian. Zapis nadal odbywa się przez dotychczasowy formularz i potwierdzenie.
+
+Weryfikacja:
+
+- `pytest sows -q`: 229 zaliczonych; pełny `pytest -q`: 627 zaliczonych
+  w 129,29 s na Pythonie 3.13.0 i tymczasowym PostgreSQL 16.6;
+- `test.sh`: Docker nie odpowiedział, przerwano przed pytest po 35 s;
+  zamiast niego użyto osobnego lokalnego klastra, z jawnymi adresami obu baz;
+- `manage.py check`, `makemigrations --check --dry-run`, składnia Python/JS
+  i `git diff --check`: bez błędów;
+- lokalne Playwright/Chrome: przełączanie, wybór częściowy, 3 grupy/terminy,
+  pusty wybór/panel, brak POST przy zaznaczaniu, zapis tylko 2 wybranych
+  pozycji z audytem, double-click, anulowanie, skip/exclude i zachowanie historii;
+- 60 kombinacji szerokości, motywów i gęstości, klawiatura/focus, długie nazwy,
+  brak overflow i błędów konsoli; kontrola CSS zoom 200% na desktopie.
+
+Ograniczenia: brak stałego runnera Playwright w repo, natywnego zoomu 200%,
+czytnika ekranu i testu fizycznych urządzeń. Nie używano bazy produkcyjnej.
+Nie wykonano commita, pusha ani wdrożenia.
+
+## 2026-11-05 — naprawa regresji interfejsu odczytu macior
+
+Zakres:
+
+- przywrócono publiczne `SowRepository.get_all_sows()` używane przez formularze,
+  harmonogramy i istniejące zależności testowe; odczyt nadal ogranicza dane
+  do aktywnych macior bieżącego gospodarstwa;
+- zachowano `get_all_active_sows()` jako alias tego samego odczytu;
+- dashboard ponownie przekazuje `all_sows` do szablonu listy, zachowując również
+  nowszy klucz `active_sows`;
+- test formularza dostaw sprawdza obecność skryptu `app.js`, bez wiązania
+  poprawnego działania formularza z konkretnym numerem wersji zasobu.
+
+Dokumentacja: zaktualizowano kontrakty w `PROJECT_STRUCTURE.md` oraz wynik
+weryfikacji w `TEST_COVERAGE.md`.
+
+Migracje: brak. Nie zmieniono modeli, reguł statusów, FIFO ani zapisów domenowych.
+
+Weryfikacja:
+
+- testy `sows` i formsetu dostaw: 240 zaliczonych;
+- pełny `pytest`: 622 zaliczone w 126,23 s;
+- `manage.py check`: bez błędów;
+- lokalny HTTP: 35 aktywnych macior w bazie i 35 wierszy listy, formularz planu
+  szczepień ponownie zwraca 200;
+- Chrome, lista macior: 360/720/900/1024/1440 px, light/dark/system (ciemny
+  system), compact/standard/comfortable — 45 wariantów bez globalnego overflow
+  i wyjątków JavaScript; nie sprawdzano zoomu 200% ani rzeczywistego telefonu.
+
+Testy wykonywano na izolowanym PostgreSQL 17.6 i Pythonie 3.12.7.
+Nie łączono się z produkcyjną bazą i nie wykonywano wdrożenia.
+
 ## 2026-10-14 — wdrożenie audytu architektury, testów i UX
 
 Zakres:

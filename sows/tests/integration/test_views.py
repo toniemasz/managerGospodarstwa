@@ -463,6 +463,16 @@ class TestSowViews:
         assert "Zarejestruj szczepienie" not in content
         assert "Pomiń to szczepienie" in content
         assert "Usuń szczepienie dla tej maciory" in content
+        toggle = re.search(r'<button\b[^>]*data-toggle-vaccinations[^>]*>', content)
+        assert toggle is not None
+        assert 'type="button"' in toggle.group()
+        assert 'hidden' in toggle.group()
+        assert content.count('data-toggle-vaccinations') == 1
+        assert content.count('js/pages/bulk-vaccinate.js') == 1
+        assert content.index('data-toggle-vaccinations') < content.index('vaccination-list')
+        assert "Odznacz wszystkie" in content
+        assert not SowEventModel.objects.filter(event_type='VACCINATION').exists()
+        assert not VaccinationCycleModel.objects.exists()
 
         save_response = setup_client.post(reverse('bulk_vaccinate'), {
             'vaccination_selections': [
@@ -529,6 +539,18 @@ class TestSowViews:
             cycle_id = vaccination_cycle_id(plan.id, scheduled_date)
             selections.append(vaccination_selection(plan, sow, scheduled_date))
             expected.add((plan.id, sow.id, cycle_id, scheduled_date))
+
+        panel = setup_client.get(reverse('bulk_vaccinate'))
+        content = panel.content.decode()
+        checkboxes = re.findall(r'<input\b[^>]*name="vaccination_selections"[^>]*>', content)
+        assert panel.status_code == 200
+        assert len(panel.context['vaccination_groups']) == 3
+        assert len(checkboxes) == 3
+        assert all('checked' in checkbox for checkbox in checkboxes)
+        assert all('form="bulk-vaccination-form"' in checkbox for checkbox in checkboxes)
+        assert content.count('data-toggle-vaccinations') == 1
+        assert not SowEventModel.objects.filter(event_type='VACCINATION').exists()
+        assert not VaccinationCycleModel.objects.exists()
 
         response = setup_client.post(reverse('bulk_vaccinate'), {
             'vaccination_selections': selections,
@@ -662,6 +684,71 @@ class TestSowViews:
             for message in response_messages(invalid_response)
         )
         assert not SowEventModel.objects.filter(event_type='VACCINATION').exists()
+
+    def test_bulk_vaccinate_empty_panel_has_no_selection_actions(self, setup_client):
+        response = setup_client.get(reverse('bulk_vaccinate'))
+
+        assert response.status_code == 200
+        content = response.content.decode()
+        assert "Brak szczepień oczekujących na potwierdzenie." in content
+        assert 'data-toggle-vaccinations' not in content
+        assert 'id="bulk-vaccination-form"' not in content
+        assert 'name="vaccination_selections"' not in content
+
+    @pytest.mark.parametrize('endpoint', ['skip_vaccination', 'exclude_sow_from_vaccination'])
+    @pytest.mark.parametrize('scope', [VaccinationPlanModel.SCOPE_ALL, VaccinationPlanModel.SCOPE_SELECTED])
+    def test_bulk_vaccinate_individual_actions_do_not_record_checked_items(
+        self, setup_client, endpoint, scope,
+    ):
+        today = date.today()
+        sow, other_sow = [
+            SowModel.objects.create(
+                ear_tag=ear_tag, farm=setup_client.farm,
+                entry_date=today - timedelta(days=30),
+            )
+            for ear_tag in ('INDIVIDUAL', 'STILL-PENDING')
+        ]
+        plan = VaccinationPlanModel.objects.create(
+            name="Oddzielne operacje", farm=setup_client.farm, scope=scope,
+            interval_value=1, interval_unit=VaccinationPlanModel.INTERVAL_MONTHS,
+            schedule_mode=VaccinationPlanModel.SCHEDULE_FIXED,
+            first_due_date=today, reminder_days_ahead=7,
+        )
+        if scope == VaccinationPlanModel.SCOPE_SELECTED:
+            plan.selected_sows.add(sow, other_sow)
+
+        response = setup_client.post(reverse(endpoint), {
+            'plan_id': plan.id,
+            'sow_id': sow.id,
+            'cycle_id': vaccination_cycle_id(plan.id, today),
+            'scheduled_date': today.isoformat(),
+        })
+
+        assert response.status_code == 302
+        assert not SowEventModel.objects.filter(event_type='VACCINATION').exists()
+        assert not VaccinationCycleModel.objects.filter(sow=other_sow).exists()
+        plan.refresh_from_db()
+        assert plan.is_active
+        if endpoint == 'skip_vaccination':
+            cycle = VaccinationCycleModel.objects.get(sow=sow, plan=plan)
+            assert cycle.status == VaccinationCycleModel.STATUS_SKIPPED
+            assert cycle.scheduled_date == today
+            assert not plan.excluded_sows.filter(pk=sow.pk).exists()
+            model_label, action = 'sows.VaccinationCycleModel', 'CREATE'
+        else:
+            assert not VaccinationCycleModel.objects.exists()
+            if scope == VaccinationPlanModel.SCOPE_ALL:
+                assert plan.excluded_sows.filter(pk=sow.pk).exists()
+            else:
+                assert not plan.selected_sows.filter(pk=sow.pk).exists()
+                assert plan.selected_sows.filter(pk=other_sow.pk).exists()
+            model_label, action = 'sows.VaccinationPlanModel', 'UPDATE'
+        assert AuditLogModel.objects.filter(
+            farm=setup_client.farm, model_label=model_label, action=action,
+        ).exists()
+        content = setup_client.get(reverse('bulk_vaccinate')).content.decode()
+        assert "Maciora INDIVIDUAL" not in content
+        assert "Maciora STILL-PENDING" in content
 
     def test_bulk_vaccinate_rejects_two_cycles_of_the_same_plan_and_sow(self, setup_client):
         today = date.today()

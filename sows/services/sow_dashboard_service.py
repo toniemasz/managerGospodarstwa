@@ -35,7 +35,7 @@ class SowDashboardService:
 
     def get_dashboard_summary(self) -> dict:
         today = timezone.localdate()
-        sows = self.repository.get_all_active_sows()
+        sows = self.repository.get_all_sows()
         balances_by_sow = (
             {
                 balance.farrowing.sow_id: balance
@@ -91,6 +91,7 @@ class SowDashboardService:
             'vaccination_groups': notifications['vaccination_groups'],
             'vaccinations_due_count': notifications['vaccinations_due_count'],
             'sow_attention_items': self._attention_items(notifications),
+            'all_sows': sows,
             'active_sows': sows,
         }
 
@@ -102,7 +103,7 @@ class SowDashboardService:
         update_states: bool = True,
     ) -> dict:
         current_date = current_date or timezone.localdate()
-        sows = sows if sows is not None else self.repository.get_all_active_sows()
+        sows = sows if sows is not None else self.repository.get_all_sows()
         pregnancy_check_after_days = self._pregnancy_check_after_days()
 
         if update_states:

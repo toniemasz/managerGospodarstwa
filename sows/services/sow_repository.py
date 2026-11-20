@@ -101,11 +101,16 @@ class SowRepository:
             'events__incoming_piglet_transfers__source_farrowing__sow',
             'events__pre_weaning_mortality_reports',
         )
-    
-    def get_all_active_sows(self) -> list[Sow]:
+
+    def get_all_sows(self) -> list[Sow]:
+        """Zwraca aktywne maciory gospodarstwa wraz z historią."""
         filters = self._filter_for_farm(is_archived=False)
         db_sows = self._sows_with_history().filter(**filters).order_by('ear_tag')
         return [self._map_to_sow(db_sow) for db_sow in db_sows]
+
+    def get_all_active_sows(self) -> list[Sow]:
+        """Alias zgodności dla jawnej nazwy odczytu aktywnych macior."""
+        return self.get_all_sows()
 
     def get_archived_sows(self) -> list[Sow]:
         filters = self._filter_for_farm(is_archived=True)

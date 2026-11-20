@@ -1,6 +1,6 @@
 # Mapa projektu `managerGospodarstwa`
 
-Aktualizacja: 2026-10-14. Ta mapa opisuje aktualny branch `develop` i służy do
+Aktualizacja: 2026-11-20. Ta mapa opisuje aktualny branch `develop` i służy do
 szybkiego zawężenia obszaru pracy. Statyczne liczby plików celowo pominięto,
 ponieważ szybko się dezaktualizują; aktualny zakres zawsze ustalaj przez `rg --files`.
 
@@ -119,8 +119,21 @@ Właściciel cyklu produkcyjnego macior i opieki nad prosiętami.
 - wejścia HTTP: `sows/views.py`, `sows/urls.py`.
 
 Status maciory jest odtwarzany z chronologicznej historii `SowEventModel`.
+`SowRepository.get_all_sows()` pozostaje publicznym odczytem aktywnych macior
+bieżącego gospodarstwa; `get_all_active_sows()` jest aliasem tego odczytu.
+Dashboard udostępnia tę samą listę pod kluczami `all_sows` (szablon listy)
+i `active_sows` (zgodność nowszego interfejsu).
 Szczepienie nie zmienia głównego statusu. Przeniesienia prosiąt blokują właściwe
 cykle i nie mogą spowodować ujemnego bilansu.
+
+Panel `templates/sows/bulk_vaccinate.html` używa
+`static/js/pages/bulk-vaccinate.js` do zaznaczania/odznaczania wszystkich
+szczepień ze wszystkich grup i terminów. Skrypt pobiera checkboxy przez
+`bulk-vaccination-form.elements`, także te przypisane zewnętrznym atrybutem
+`form`, i aktualizuje etykietę po ręcznej zmianie wyboru. Nie zapisuje danych;
+zapis nadal przechodzi przez wspólne potwierdzenie, `bulk_vaccinate_view()`
+i `VaccinationActions.record_selected_cycles()`. Bez JS przycisk jest ukryty,
+a natywne checkboxy zachowują domyślne zaznaczenie.
 
 ### `feed`
 
@@ -312,7 +325,7 @@ Bezpośrednie importy wielu modeli przez backup/CSV i generator danych są
   dedykowane ekrany/dialogi;
 - współdzielone fragmenty receptury i etapów produkcji są w
   `templates/feed/components/`, a `page_header.html` jest aktywnym komponentem;
-- JS stron: `static/js/pages/settings.js`, `productions.js`.
+- JS stron: `static/js/pages/settings.js`, `productions.js`, `bulk-vaccinate.js`.
 
 Nie edytuj `staticfiles/`; jest wynikiem `collectstatic`.
 
