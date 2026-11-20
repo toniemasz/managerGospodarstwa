@@ -1,0 +1,14 @@
+<details class="action-menu">
+    <summary class="button button-secondary">
+        {{ title }}
+        <span aria-hidden="true">▾</span>
+    </summary>
+
+    <div class="action-menu-panel">
+        {% for item in items %}
+            <a href="{{ item.url }}" class="action-menu-item">
+                {{ item.text }}
+            </a>
+        {% endfor %}
+    </div>
+</details>

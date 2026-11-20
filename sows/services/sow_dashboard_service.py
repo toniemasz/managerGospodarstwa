@@ -92,6 +92,7 @@ class SowDashboardService:
             'vaccinations_due_count': notifications['vaccinations_due_count'],
             'sow_attention_items': self._attention_items(notifications),
             'all_sows': sows,
+            'active_sows': sows,
         }
 
     def get_notifications(
@@ -101,7 +102,6 @@ class SowDashboardService:
         current_date: date | None = None,
         update_states: bool = True,
     ) -> dict:
-        """Zwraca wspólny zestaw alertów bez liczenia statystyk dashboardu."""
         current_date = current_date or timezone.localdate()
         sows = sows if sows is not None else self.repository.get_all_sows()
         pregnancy_check_after_days = self._pregnancy_check_after_days()
