@@ -4,6 +4,41 @@ Wpisy są w kolejności od najnowszego. Ten plik nie zastępuje historii Git ani
 changelogu produktu. Zapisuje zmiany wpływające na mapę projektu, źródła prawdy,
 publiczne wejścia, krytyczne testy i wspólny UX.
 
+## 2026-11-23 — HTTP 500 na produkcyjnym logowaniu
+
+- dołączono do Git istniejący `static/images/favicon.svg`, wymagany przez
+  `base.html`; lokalny nieśledzony plik maskował błąd czystego checkoutu;
+- ustawienia logowania wysyłają błędy `django.request` z tracebackiem na
+  stderr przy `DEBUG=False`, bez zmiany odpowiedzi dla użytkownika;
+- dodano dwa testy produkcyjnego logowania w osobnym procesie, z prawdziwym
+  storage WhiteNoise, `collectstatic` i zablokowanym dostępem do bazy;
+- odtworzono 200 na `0bfa7d0`, 500 na `d2128ec` i 200 po poprawce;
+  test regresyjny celowo bez ikony wykrywa błąd;
+- uzupełniono dokumentację źródeł statycznych oraz diagnostyki wdrożenia.
+
+Weryfikacja: 52 testy logowania/nawigacji/widoków oraz pełne 629 testów
+(132,08 s) na izolowanym PostgreSQL 16.6 i Pythonie 3.13.0. Kontrole Django,
+brakujących migracji, składni Python i `git diff --check` bez błędów.
+Nie uruchamiano CI ani testów na Oracle/Linux.
+
+Nie zmieniono modeli, migracji, uwierzytelniania ani harmonogramów.
+Skrypt rollbacku istnieje tylko na Oracle i nie został dostarczony — jego
+bezpieczeństwa nie potwierdzono. Nie wykonywano operacji na produkcji,
+restartu, wdrożenia, commita ani pusha.
+
+## 2026-11-20 — zgodność runnera CI z Pythonem 3.12.7
+
+- `.github/workflows/tests.yml`: przypięto `ubuntu-24.04` zamiast
+  `ubuntu-latest`; Python 3.12.7 nie ma pakietu dla Ubuntu 26.04, na którym
+  pokazany przebieg zatrzymał się jeszcze przed testami;
+- zachowano wersję Pythona, izolowany PostgreSQL 17, kroki i wyzwalacze;
+- zaktualizowano mapę projektu i opis weryfikacji CI.
+
+Weryfikacja: oficjalny manifest GitHub potwierdza Python 3.12.7/linux/24.04/x64;
+kontrola YAML, zgodności z `runtime.txt`, skryptów Bash oraz `git diff --check`.
+Nie uruchomiono zdalnego CI ani ponownie pytest przy tej zmianie samego runnera.
+Nie wykonano commita, pusha ani wdrożenia.
+
 ## 2026-11-20 — zaznaczanie wszystkich szczepień w panelu
 
 - `templates/sows/bulk_vaccinate.html`: jeden przycisk `type="button"` nad
