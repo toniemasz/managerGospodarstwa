@@ -249,6 +249,35 @@ sudo systemctl restart nginx
 
 ## Ważne
 
+### Diagnostyka HTTP 500 i zakres audytu rollbacku (2026-11-23)
+
+Potwierdzona regresja względem `0bfa7d0`: `base.html` odwoływał się do
+`images/favicon.svg`, ale pliku nie było w Git. Czysty checkout po
+`collectstatic` zwracał HTTP 500 na `/login/`; dołączenie ikony przywraca 200.
+`collectstatic` sam nie wykrywa wszystkich brakujących odwołań w szablonach.
+Test `common/tests/test_production_login.py` uruchamia prawdziwy storage
+produkcyjny i wykrywa ten przypadek bez połączenia z bazą.
+
+Błędy `django.request` trafiają teraz na stderr również przy `DEBUG=False`.
+Na serwerze trzeba potwierdzić, że Gunicorn/systemd zachowuje ten strumień
+w dzienniku. Diagnostyka bez restartu i bez zmiany danych:
+
+```bash
+sudo journalctl -u manager-gospodarstwa --since '15 minutes ago' -n 200 --no-pager
+sudo systemctl status manager-gospodarstwa --no-pager -l
+```
+
+Workflow wywołuje zewnętrzny `/usr/local/bin/deploy-manager-gospodarstwa`.
+Jego treści nie ma w repozytorium; nie zweryfikowano działania ani
+bezpieczeństwa rollbacku na Oracle. Przed zatwierdzeniem skryptu należy
+sprawdzić zachowanie kodu błędu wdrożenia, zapis diagnozy przed rollbackiem,
+odtworzenie zgodnych zależności i plików statycznych oraz końcowy GET `/login/`
+ze sprawdzeniem HTTP 200. Rollback nie powinien automatycznie odwracać
+migracji ani przywracać produkcyjnej bazy; zgodność starego kodu z aktualnym
+schematem wymaga osobnej oceny. Udany rollback nie powinien oznaczać udanego
+wdrożenia nowej wersji. Pełne logi mogą zawierać dane operacyjne — przed
+udostępnieniem poza serwerem należy usunąć sekrety i dane użytkowników.
+
 ```text
 Produkcja wdrażana jest tylko z main.
 Rollback kodu nie cofa automatycznie migracji bazy.

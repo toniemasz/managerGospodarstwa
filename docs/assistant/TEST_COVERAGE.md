@@ -1,13 +1,35 @@
 # Dokumentacja testów i audyt pokrycia krytycznego
 
-Aktualizacja: 2026-11-20.
+Aktualizacja: 2026-11-23.
 
 ## 1. Zweryfikowany stan
+
+Regresja produkcyjnego logowania (2026-11-23): czysty eksport `0bfa7d0`
+zwraca HTTP 200, a czysty `develop` (`d2128ec`) — HTTP 500 z wyjątkiem
+brakującego `images/favicon.svg`. Po dołączeniu ikony ponownie HTTP 200.
+Weryfikacja używa `DEBUG=False`, `TESTING=False`, produkcyjnego WhiteNoise
+i tymczasowego `STATIC_ROOT`; dostęp do bazy jest dodatkowo blokowany.
+Nowe dwa testy w `common/tests/test_production_login.py` obejmują renderowanie
+logowania, dostępność zasobów, CSRF, przekierowanie HTTPS oraz zapis tracebacku
+500 do stderr bez ujawniania wyjątku w odpowiedzi HTTP. Próba bez ikony
+w czystym eksporcie potwierdza, że test faktycznie wykrywa regresję.
+Wcześniejszy smoke z samym `override_settings(DEBUG=False)` pozostawiał
+testowy storage i nie odtwarzał warunków produkcyjnych.
+
+Korekta konfiguracji CI z 2026-11-20: runner testów przypięto do
+`ubuntu-24.04`. Pokazany przebieg na Ubuntu 26.04 zatrzymał się w
+`actions/setup-python`, przed instalacją zależności i pytest, z powodu braku
+pakietu Python 3.12.7 dla tego systemu. Dostępność pakietu x64 dla 24.04
+potwierdzono w oficjalnym `actions/python-versions/versions-manifest.json`.
+Zweryfikowano YAML i zgodność pozostałej konfiguracji; nowy przebieg GitHub
+Actions nie został uruchomiony. Wyniki poniżej dotyczą wcześniejszych testów
+lokalnych, a nie potwierdzenia naprawionego CI.
 
 Pełny zestaw został uruchomiony na lokalnym, odizolowanym PostgreSQL 16.6:
 
 ```text
-627 passed — pełny przebieg końcowy, 129,29 s; sows: 229 passed, 44,37 s
+629 passed — pełny przebieg końcowy, 132,08 s
+52 passed — testy produkcyjnego logowania, nawigacji i widoków, 28,32 s
 Django 6.0.5
 pytest 9.0.3
 pytest-django 4.12.0
@@ -15,8 +37,9 @@ pytest-django 4.12.0
 
 Ostatni pełny przebieg wykonano na Pythonie 3.13.0 i izolowanym PostgreSQL 16.6,
 z oboma adresami bazy jawnie skierowanymi na nowy, tymczasowy lokalny klaster.
-`test.sh` zatrzymano po 35 s bez odpowiedzi Dockera, przed rozpoczęciem pytest;
-pełny zestaw uruchomiono bezpośrednio przez `.venv/bin/pytest -q`.
+Pełny zestaw uruchomiono bezpośrednio przez `.venv/bin/pytest -q`.
+W poprzedniej weryfikacji, 2026-11-20, `test.sh` zatrzymano po 35 s bez
+odpowiedzi Dockera, przed rozpoczęciem pytest.
 Weryfikacja z 2026-11-05 używała Pythona 3.12.7 i PostgreSQL 17.6.
 Nie łączono się z produkcyjną bazą. Weryfikacja odbyła się na macOS; Linux/Oracle
 Cloud i rzeczywiste ustawienia produkcyjne nadal wymagają potwierdzenia w CI
@@ -55,7 +78,7 @@ Ponadto:
 - `makemigrations --check --dry-run` — brak zmian modeli i migracji (polecenie należy
   wykonywać z jawnym, bezpiecznym `DATABASE_URL`; patrz `README.md` w tym
   katalogu);
-- kolekcja pytest — 627 przypadków;
+- kolekcja pytest — 629 przypadków;
 - błędy/warningi konsoli na ręcznie sprawdzonych ekranach — brak.
 
 Nie wykonano pomiaru pokrycia linii ani gałęzi. `coverage.py` i `pytest-cov` nie
@@ -66,13 +89,13 @@ jako procentu pokrycia kodu.
 
 | Moduł | Przypadki pytest | Główne poziomy |
 | --- | ---: | --- |
-| `common` | 28 | jednostki, formatowanie, HTTP/CSRF, kontrakty JS, smoke nawigacji |
+| `common` | 30 | jednostki, formatowanie, HTTP/CSRF, kontrakty JS, smoke nawigacji, produkcyjne logowanie i logi 500 |
 | `costs` | 19 | actions, formularze, widoki, idempotencja, izolacja, raporty, migracja |
 | `farms` | 116 | ustawienia, cache, raporty, dashboardy, idempotencja, import/backup, UI HTML |
 | `feed` | 191 | calculators, models, actions, FIFO, współbieżność, workflow, widoki, migracje |
 | `sales` | 44 | modele, formularze, selectory, idempotencja, widoki, parser PDF, migracja |
 | `sows` | 229 | domena, builder zdarzeń, actions, formularze, widoki, współbieżność, migracje |
-| **Razem** | **627** | |
+| **Razem** | **629** | |
 
 Parametryzacja powoduje, że liczba zebranych przypadków jest większa od liczby
 funkcji `test_*`.
@@ -130,7 +153,7 @@ Legenda:
 
 ## 5. Wniosek
 
-627 testów chroni krytyczne luki wskazane w audycie: jednostkę ceny,
+629 testów chroni krytyczne luki wskazane w audycie: jednostkę ceny,
 współbieżność produkcji i podań, double-submit, granice uploadów, metody HTTP i
 CSRF. Smoke-test renderuje 38 głównych tras z `DEBUG=False`, w tym „Zużycie
 paszy”, i zabezpiecza wykryty brak `{% load feed_format %}`.

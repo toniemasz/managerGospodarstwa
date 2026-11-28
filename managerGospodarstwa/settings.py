@@ -133,6 +133,28 @@ else:
 
 WHITENOISE_MANIFEST_STRICT = False
 
+# Błędy HTTP muszą trafić do stderr Gunicorna także przy DEBUG=False.
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'filters': {
+        'production_errors': {'()': 'django.utils.log.RequireDebugFalse'},
+    },
+    'handlers': {
+        'request_errors': {
+            'class': 'logging.StreamHandler',
+            'level': 'ERROR',
+            'filters': ['production_errors'],
+        },
+    },
+    'loggers': {
+        'django.request': {
+            'handlers': ['request_errors'],
+            'propagate': True,
+        },
+    },
+}
+
 ROOT_URLCONF = 'managerGospodarstwa.urls'
 
 TEMPLATES = [

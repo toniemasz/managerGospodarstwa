@@ -1,6 +1,6 @@
 # Mapa projektu `managerGospodarstwa`
 
-Aktualizacja: 2026-11-20. Ta mapa opisuje aktualny branch `develop` i służy do
+Aktualizacja: 2026-11-23. Ta mapa opisuje projekt i służy do
 szybkiego zawężenia obszaru pracy. Statyczne liczby plików celowo pominięto,
 ponieważ szybko się dezaktualizują; aktualny zakres zawsze ustalaj przez `rg --files`.
 
@@ -331,6 +331,19 @@ Nie edytuj `staticfiles/`; jest wynikiem `collectstatic`.
 
 ## 7. Miejsca wymagające szczególnej ostrożności
 
+- `templates/base.html` wymaga wersjonowanego `static/images/favicon.svg`.
+  Produkcyjny WhiteNoise może zwrócić 500 już podczas renderowania `/login/`,
+  gdy pliku brakuje, nawet przy `WHITENOISE_MANIFEST_STRICT=False`.
+  `common/tests/test_production_login.py` sprawdza rzeczywiste ustawienia
+  produkcyjne w osobnym procesie, `collectstatic` i odczyt zasobów bez bazy.
+- `LOGGING` w ustawieniach kieruje błędy `django.request` do stderr również
+  przy `DEBUG=False`, zachowując propagację do istniejących handlerów Django.
+  Skrypt `/usr/local/bin/deploy-manager-gospodarstwa` i konfiguracja systemd
+  znajdują się poza repozytorium; bezpieczeństwo rollbacku wymaga ich audytu.
+- Workflow testów `.github/workflows/tests.yml` używa `ubuntu-24.04`,
+  Pythona 3.12.7 (zgodnie z `runtime.txt`) i izolowanego PostgreSQL 17.
+  Nie zastępuj runnera przez `ubuntu-latest` bez sprawdzenia dostępności
+  przypiętej wersji Pythona dla nowego systemu.
 - `.env` może zawierać adres bazy innej niż lokalna; nie używaj go bez jawnego
   sprawdzenia celu.
 - `ProductionModel` blokuje zwykłą edycję i usuwanie zakończonej produkcji.
