@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load l10n %}
 {% load static %}
 {% load feed_format %}
 {% block title %}Śrutowanie{% endblock %}
@@ -42,13 +43,13 @@
             <table class="data-table mobile-card-table" data-mobile-cards="true">
                 <thead>
                     <tr data-production-status="{{ prod.status }}">
-                        <th aria-label="Wybór"></th>
-                        <th>Data</th>
+                        <th data-sort-type="none" aria-label="Wybór"></th>
+                        <th data-sort-type="datetime">Data</th>
                         <th>Receptura</th>
-                        <th class="text-right">Ilość</th>
-                        <th class="text-right">Koszt FIFO</th>
+                        <th data-sort-type="number" class="text-right">Ilość</th>
+                        <th data-sort-type="number" class="text-right">Koszt FIFO</th>
                         <th>Status</th>
-                        <th class="text-right">Akcje</th>
+                        <th data-sort-type="none" class="text-right">Akcje</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -61,18 +62,18 @@
                                 <span class="muted-small">--</span>
                             {% endif %}
                         </td>
-                        <td data-label="Data">
+                        <td data-sort-value="{{ prod.date|date:'Y-m-d' }}T{% if prod.time %}{{ prod.time|time:'H:i:s' }}{% else %}00:00:00{% endif %}" data-label="Data">
                             <strong>{{ prod.date|date:"d.m.Y" }}</strong>
                             {% if prod.time %}<br><span class="muted-small">{{ prod.time|time:"H:i" }}</span>{% endif %}
                         </td>
-                        <td data-label="Receptura">
+                        <td data-sort-value="{{ prod.recipe.name }}" data-label="Receptura">
                             <a href="{% url 'recipe_detail' prod.recipe.id %}" class="table-link">{{ prod.recipe.name }}</a>
                             {% if prod.custom_recipe_data %}
                                 <br><span class="status-pill status-amber">Zmienione proporcje</span>
                             {% endif %}
                         </td>
-                        <td data-label="Ilość" class="text-right"><strong>{{ prod.quantity_kg|feed_quantity }}</strong></td>
-                        <td data-label="Koszt FIFO" class="text-right">
+                        <td data-sort-value="{{ prod.quantity_kg|default_if_none:''|unlocalize }}" data-label="Ilość" class="text-right"><strong>{{ prod.quantity_kg|feed_quantity }}</strong></td>
+                        <td data-sort-value="{% if prod.status == 'COMPLETED' %}{{ prod.feed_cost_total|default_if_none:''|unlocalize }}{% endif %}" data-label="Koszt FIFO" class="text-right">
                             {% if prod.status == 'COMPLETED' %}
                                 <strong>{{ prod.feed_cost_total|feed_money }}</strong>
                                 {% if prod.feed_cost_is_partial %}

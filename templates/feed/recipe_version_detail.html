@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load l10n %}
 {% load feed_format %}
 {% block title %}Podgląd wersji receptury{% endblock %}
 
@@ -44,14 +45,14 @@
                 <thead>
                     <tr>
                         <th>Składnik</th>
-                        <th class="text-right">Udział</th>
+                        <th data-sort-type="number" class="text-right">Udział</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for item in version.items.all %}
                     <tr>
                         <td><strong>{{ item.ingredient.name }}</strong></td>
-                        <td class="text-right">{{ item.percentage|feed_percent }}</td>
+                        <td data-sort-value="{{ item.percentage|default_if_none:''|unlocalize }}" class="text-right">{{ item.percentage|feed_percent }}</td>
                     </tr>
                     {% empty %}
                     <tr>
@@ -74,19 +75,19 @@
             <table class="data-table">
                 <thead>
                     <tr>
-                        <th>Data</th>
-                        <th class="text-right">Ilość</th>
-                        <th class="text-right">Koszt FIFO</th>
+                        <th data-sort-type="datetime">Data</th>
+                        <th data-sort-type="number" class="text-right">Ilość</th>
+                        <th data-sort-type="number" class="text-right">Koszt FIFO</th>
                         <th>Status</th>
-                        <th class="text-right">Akcje</th>
+                        <th data-sort-type="none" class="text-right">Akcje</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for production in productions %}
                     <tr>
-                        <td>{{ production.date|date:"d.m.Y" }}{% if production.time %}, {{ production.time|time:"H:i" }}{% endif %}</td>
-                        <td class="text-right"><strong>{{ production.quantity_kg|feed_quantity }}</strong></td>
-                        <td class="text-right">
+                        <td data-sort-value="{{ production.date|date:'Y-m-d' }}T{% if production.time %}{{ production.time|time:'H:i:s' }}{% else %}00:00:00{% endif %}">{{ production.date|date:"d.m.Y" }}{% if production.time %}, {{ production.time|time:"H:i" }}{% endif %}</td>
+                        <td data-sort-value="{{ production.quantity_kg|default_if_none:''|unlocalize }}" class="text-right"><strong>{{ production.quantity_kg|feed_quantity }}</strong></td>
+                        <td data-sort-value="{% if production.status == 'COMPLETED' %}{{ production.feed_cost_total|default_if_none:''|unlocalize }}{% endif %}" class="text-right">
                             {% if production.status == 'COMPLETED' %}
                                 <strong>{{ production.feed_cost_total|feed_money }}</strong>
                                 {% if production.feed_cost_is_partial %}

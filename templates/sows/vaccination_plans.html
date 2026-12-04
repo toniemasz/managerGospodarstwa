@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load l10n %}
 {% block title %}Plany szczepień{% endblock %}
 
 {% block content %}
@@ -30,11 +31,11 @@
                     <tr>
                         <th>Nazwa</th>
                         <th>Harmonogram</th>
-                        <th>Pierwszy termin</th>
+                        <th data-sort-type="date">Pierwszy termin</th>
                         <th>Zakres</th>
-                        <th>Przypomnienie</th>
+                        <th data-sort-type="number">Przypomnienie</th>
                         <th>Status</th>
-                        <th class="text-right">Akcje</th>
+                        <th data-sort-type="none" class="text-right">Akcje</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -50,9 +51,9 @@
                                 {{ plan.days_after_event }} dni po {{ plan.get_event_source_display|default:"zdarzeniu" }}
                             {% else %}-{% endif %}
                         </td>
-                        <td data-label="Pierwszy termin">{{ plan.first_due_date|date:"d.m.Y"|default:"—" }}</td>
+                        <td data-sort-value="{{ plan.first_due_date|date:'Y-m-d' }}" data-label="Pierwszy termin">{{ plan.first_due_date|date:"d.m.Y"|default:"—" }}</td>
                         <td data-label="Zakres">{{ plan.get_scope_display }}</td>
-                        <td data-label="Przypomnienie">{{ plan.reminder_days_ahead }} dni wcześniej</td>
+                        <td data-sort-value="{{ plan.reminder_days_ahead|default_if_none:''|unlocalize }}" data-label="Przypomnienie">{{ plan.reminder_days_ahead }} dni wcześniej</td>
                         <td data-label="Status">
                             {% if plan.requires_configuration %}Wymaga uzupełnienia{% elif plan.is_active %}Aktywny{% else %}Nieaktywny{% endif %}
                         </td>

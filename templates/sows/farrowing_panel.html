@@ -10,10 +10,10 @@
         <div class="section-heading"><div><h2>Oproszenia do obsługi</h2><p>{{ farrowings|length }} aktywnych powiadomień.</p></div></div>
         {% if farrowings %}
         <div class="table-scroll"><table class="data-table mobile-card-table">
-            <thead><tr><th>Maciora</th><th>Planowany termin</th><th>Status</th><th class="text-right">Akcje</th></tr></thead>
+            <thead><tr><th data-sort-type="natural">Maciora</th><th data-sort-type="date">Planowany termin</th><th>Status</th><th data-sort-type="none" class="text-right">Akcje</th></tr></thead>
             <tbody>{% for item in farrowings %}<tr>
-                <td data-label="Maciora"><a href="{% url 'sow_detail' item.id %}" class="table-link">{{ item.ear_tag }}</a></td>
-                <td data-label="Planowany termin">{{ item.expected_farrowing_date|date:'d.m.Y' }}</td>
+                <td data-sort-value="{{ item.ear_tag }}" data-label="Maciora"><a href="{% url 'sow_detail' item.id %}" class="table-link">{{ item.ear_tag }}</a></td>
+                <td data-sort-value="{{ item.expected_farrowing_date|date:'Y-m-d' }}" data-label="Planowany termin">{{ item.expected_farrowing_date|date:'d.m.Y' }}</td>
                 <td data-label="Status"><span class="status-pill {% if item.alert_status == 'overdue' %}status-red{% elif item.alert_status == 'today' %}status-amber{% else %}status-blue{% endif %}">{{ item.alert_status_label }} — {{ item.time_label }}</span></td>
                 <td data-label="Akcje" class="text-right"><a href="{% url 'add_event' item.id %}?event_type=FARROWING" class="button button-primary button-small">Dodaj oproszenie</a></td>
             </tr>{% endfor %}</tbody>

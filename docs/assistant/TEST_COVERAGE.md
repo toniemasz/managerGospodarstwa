@@ -1,8 +1,38 @@
 # Dokumentacja testów i audyt pokrycia krytycznego
 
-Aktualizacja: 2026-11-23.
+Aktualizacja: 2026-12-04.
 
 ## 1. Zweryfikowany stan
+
+Sortowanie tabel i prezentacja porodu (2026-12-04): ograniczona weryfikacja
+obejmuje 33 zaliczone przypadki, bez pełnego zestawu i bez połączenia z bazą.
+
+- `common/tests/test_table_manager_browser.py`: 13 opcjonalnych przypadków
+  Playwright/Chrome — kierunki sortowania, daty i godziny, liczby i ceny
+  ujemne, polska kolacja, naturalne numery, puste wartości, sortowanie całego
+  przefiltrowanego zbioru przed paginacją, niezależne kontrolki wielu tabel,
+  zachowanie węzłów/zdarzeń/checkboxów, wyłączenie formularzy i brak wymuszania
+  paginacji, mobile oraz klawiatura/focus. Render dashboardu sprawdzono w 60
+  kombinacjach szerokości, motywu i gęstości oraz przy CSS zoom 200%;
+- `sows/tests/unit/test_dashboard_template.py`: 5 wariantów daty porodu
+  (karmiąca, jałowa, po inseminacji, prośna i brak daty) oraz kompilacja
+  wszystkich 29 szablonów zawierających tabele;
+- dodatkowo 12 istniejących testów `test_entities.py` i 2 kontrakty frontendu.
+
+Testy przeglądarkowe są domyślnie pomijane. Wymagają opcjonalnie Playwright
+oraz zainstalowanego Chrome, bez zmiany zależności aplikacji. Polecenie
+ukierunkowane (URL wskazuje nieużywaną bazę; te testy nie wykonują SQL):
+
+```bash
+RUN_BROWSER_TESTS=1 \
+TEST_DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:1/manager_sorting_test \
+.venv/bin/pytest common/tests/test_table_manager_browser.py \
+  sows/tests/unit/test_dashboard_template.py common/tests/test_frontend_contracts.py \
+  sows/tests/unit/test_entities.py -q
+```
+
+Poniższe liczby pełnego zestawu pozostają historycznym wynikiem z listopada;
+nie wykonano nowej pełnej kolekcji ani testów domen bazodanowych.
 
 Regresja produkcyjnego logowania (2026-11-23): czysty eksport `0bfa7d0`
 zwraca HTTP 200, a czysty `develop` (`d2128ec`) — HTTP 500 z wyjątkiem
@@ -116,8 +146,8 @@ sows/tests/test_*.py
 ```
 
 Katalogi `feed/tests/e2e/`, `sales/tests/e2e/` i `sows/tests/e2e/` zawierają
-tylko puste `__init__.py`. Projekt nie ma obecnie automatycznych testów E2E w
-przeglądarce.
+tylko puste `__init__.py`. Projekt ma opcjonalne testy wspólnego komponentu
+tabel w Chrome, ale nie ma pełnych E2E procesów aplikacji.
 
 ## 4. Macierz procesów krytycznych
 

@@ -12,6 +12,15 @@ class PaginationTable {
             this.table = this.rows[0].closest('table');
         }
         this.scope = this.resolveScope(config);
+        this.paginationEnabled = config.pagination !== false && !this.table?.closest(
+            '[data-no-pagination="true"], [data-table-pagination="false"]'
+        ) && !hasEditableTableFields(this.table);
+        this.controls = this.table ? ensureTableControls(this.table, this.paginationEnabled) : null;
+        this.sortColumn = null;
+        this.sortDirection = 'asc';
+        this.hasSorted = false;
+        this.collator = new Intl.Collator('pl', { numeric: true, sensitivity: 'base' });
+        this.rowPositions = new Map(this.rows.map((row, index) => [row, index]));
 
         if (this.table) {
             this.table.dataset.paginationInitialized = 'true';
@@ -44,7 +53,8 @@ class PaginationTable {
             '.table-footer-controls select[id*="page" i]'
         ]);
 
-        this.paginationContainer = this.resolvePaginationContainer(config.paginationContainerId);
+        this.paginationContainer = this.paginationEnabled
+            ? this.resolvePaginationContainer(config.paginationContainerId) : null;
 
         this.currentPage = 1;
         this.limit = this.getInitialLimit();
@@ -57,6 +67,7 @@ class PaginationTable {
         }
 
         this.prepareRows();
+        this.prepareSorting();
         this.initEvents();
         this.filterData();
     }
@@ -84,13 +95,14 @@ class PaginationTable {
         return rows.filter((row) => {
             if (row.dataset.paginationEmpty === 'true') return false;
             if (row.querySelector('.empty-table')) return false;
-            return row.querySelectorAll('td').length > 0;
+            return row.cells.length > 0 && !row.querySelector('td[colspan], td[rowspan]');
         });
     }
 
     resolveRows(config) {
         if (config.rowSelector) {
-            const rows = this.filterDataRows(Array.from(document.querySelectorAll(config.rowSelector)));
+            const root = this.table || document;
+            const rows = this.filterDataRows(Array.from(root.querySelectorAll(config.rowSelector)));
             if (rows.length) return rows;
         }
 
@@ -123,11 +135,14 @@ class PaginationTable {
     resolveElement(id, fallbackSelectors = []) {
         if (id) {
             const element = document.getElementById(id);
-            if (element) return element;
+            if (element && (!element.dataset.tableOwner || element.dataset.tableOwner === this.table?.id)) {
+                element.dataset.tableOwner = this.table?.id || '';
+                return element;
+            }
         }
 
         for (const selector of fallbackSelectors) {
-            const element = this.scope.querySelector(selector);
+            const element = this.controls?.querySelector(selector);
             if (element) return element;
         }
 
@@ -137,18 +152,24 @@ class PaginationTable {
     resolvePaginationContainer(id) {
         if (id) {
             const element = document.getElementById(id);
-            if (element) return element;
+            if (element && (!element.dataset.tableOwner || element.dataset.tableOwner === this.table?.id)) {
+                element.dataset.tableOwner = this.table?.id || '';
+                return element;
+            }
         }
 
-        let element = this.scope.querySelector(
-            '[data-table-pagination], .pagination-controls, .pagination-container'
-        );
+        let element = findTableControl(this.table,
+            '[data-table-pagination], .pagination-controls, .pagination-container');
 
-        if (element) return element;
+        if (element) {
+            element.dataset.tableOwner = this.table.id;
+            return element;
+        }
 
         if (this.table) {
             element = document.createElement('div');
             element.className = 'pagination-controls';
+            element.dataset.tableOwner = this.table.id;
             const tableWrapper = this.table.closest('.table-scroll, .overflow-x-auto') || this.table;
             tableWrapper.insertAdjacentElement('afterend', element);
             return element;
@@ -165,17 +186,13 @@ class PaginationTable {
     }
 
     prepareControlsLayout() {
-        const controls = this.scope.querySelector('.table-footer-controls');
+        const controls = this.controls;
         const tableWrapper = this.table
             ? this.table.closest('.table-scroll, .overflow-x-auto')
             : null;
 
         if (controls && tableWrapper) {
-            const heading = this.scope.querySelector('.section-heading');
-
-            if (heading && controls.previousElementSibling !== heading) {
-                heading.insertAdjacentElement('afterend', controls);
-            } else if (!heading && controls.compareDocumentPosition(tableWrapper) & Node.DOCUMENT_POSITION_PRECEDING) {
+            if (controls.nextElementSibling !== tableWrapper) {
                 tableWrapper.parentNode.insertBefore(controls, tableWrapper);
             }
         }
@@ -239,6 +256,137 @@ class PaginationTable {
             .replace(/[\u0300-\u036f]/g, '');
     }
 
+    prepareSorting() {
+        if (!this.table || this.table.closest('[data-table-sort="false"]') ||
+            hasOrderSensitiveTableFields(this.table) || this.table.tHead?.rows.length !== 1) return;
+
+        this.sortColumns = Array.from(this.table.tHead.rows[0].cells).flatMap((header, index) => {
+            const label = header.textContent.trim();
+            if (!label || header.colSpan !== 1 || header.dataset.sortType === 'none' ||
+                /^(akcje|wybór|usuń|gotowe)$/i.test(label) ||
+                header.querySelector('input, button, select, a') ||
+                this.rows.some((row) => row.cells[index]?.querySelector('input[type="checkbox"], input[type="radio"]'))) {
+                return [];
+            }
+
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'table-sort-button';
+            button.append(...header.childNodes);
+            const indicator = document.createElement('span');
+            indicator.className = 'table-sort-indicator';
+            indicator.setAttribute('aria-hidden', 'true');
+            button.appendChild(indicator);
+            header.appendChild(button);
+            header.classList.add('table-sortable');
+            button.addEventListener('click', () => this.setSorting(index,
+                this.sortColumn === index && this.sortDirection === 'asc' ? 'desc' : 'asc'));
+            return [{ index, header, button, indicator, label, type: header.dataset.sortType || 'auto' }];
+        });
+
+        if (!this.sortColumns.length || !this.controls) return;
+
+        const createSelect = (suffix, labelText, options) => {
+            const control = document.createElement('div');
+            control.className = 'table-control table-sort-control';
+            const label = document.createElement('label');
+            label.htmlFor = `${this.table.id}-${suffix}`;
+            label.textContent = labelText;
+            const select = document.createElement('select');
+            select.id = label.htmlFor;
+            select.append(...options.map(([value, text]) => new Option(text, value)));
+            control.append(label, select);
+            this.controls.appendChild(control);
+            return select;
+        };
+        this.sortSelect = createSelect('sort-column', 'Sortuj według', [
+            ['', 'Kolejność domyślna'], ...this.sortColumns.map((column) => [String(column.index), column.label])
+        ]);
+        this.directionSelect = createSelect('sort-direction', 'Kierunek', [['asc', 'Rosnąco ↑'], ['desc', 'Malejąco ↓']]);
+        this.sortSelect.addEventListener('change', () => this.setSorting(
+            this.sortSelect.value === '' ? null : Number(this.sortSelect.value), this.directionSelect.value));
+        this.directionSelect.addEventListener('change', () => this.setSorting(this.sortColumn, this.directionSelect.value));
+        this.updateSortControls();
+    }
+
+    setSorting(column, direction) {
+        this.sortColumn = column;
+        this.sortDirection = direction;
+        this.hasSorted = true;
+        this.updateSortControls();
+        this.filterData();
+    }
+
+    updateSortControls() {
+        this.sortColumns?.forEach((column) => {
+            const active = this.sortColumn === column.index;
+            column.header.setAttribute('aria-sort', active
+                ? (this.sortDirection === 'asc' ? 'ascending' : 'descending') : 'none');
+            column.indicator.textContent = active ? (this.sortDirection === 'asc' ? '↑' : '↓') : '↕';
+            column.button.setAttribute('aria-label', `${column.label}: sortuj ${
+                active && this.sortDirection === 'asc' ? 'malejąco' : 'rosnąco'}`);
+        });
+        if (this.sortSelect) {
+            this.sortSelect.value = this.sortColumn === null ? '' : String(this.sortColumn);
+            this.directionSelect.value = this.sortDirection;
+            this.directionSelect.disabled = this.sortColumn === null;
+        }
+    }
+
+    getCellSortText(row, index) {
+        const cell = row.cells[index];
+        return String(cell?.dataset.sortValue ?? cell?.textContent ?? '').trim();
+    }
+
+    isEmptySortValue(value) {
+        return /^(?:[-–—]+|brak(?: danych)?|nie liczono)?$/i.test(value);
+    }
+
+    parseSortNumber(value) {
+        const normalized = value.replace(/[\s\u00a0\u202f]/g, '').replace(/−/g, '-')
+            .replace(/(?:PLN|zł)(?:\/(?:kg|t))?$|(?:kg|szt\.?|t|%)$/i, '').replace(',', '.');
+        return /^[+-]?(?:\d+(?:\.\d+)?|\.\d+)$/.test(normalized) ? Number(normalized) : NaN;
+    }
+
+    parseSortDate(value) {
+        // Localized dates are a fallback; templates provide unambiguous ISO values.
+        const polish = value.match(/^(\d{2})\.(\d{2})\.(\d{4})(?:[,\s]+(\d{2}:\d{2}(?::\d{2})?))?$/);
+        const iso = polish ? `${polish[3]}-${polish[2]}-${polish[1]}T${polish[4] || '00:00:00'}` : value;
+        if (!/^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/.test(iso)) return NaN;
+        return Date.parse(iso.length === 10 ? `${iso}T00:00:00` : iso);
+    }
+
+    sortFilteredRows() {
+        const column = this.sortColumns?.find((candidate) => candidate.index === this.sortColumn);
+        if (!column) return;
+
+        const values = new Map(this.filteredRows.map((row) => [row, this.getCellSortText(row, column.index)]));
+        const nonEmpty = [...values.values()].filter((value) => !this.isEmptySortValue(value));
+        let type = column.type;
+        if (type === 'auto') {
+            type = nonEmpty.length && nonEmpty.every((value) => Number.isFinite(this.parseSortDate(value))) ? 'date'
+                : nonEmpty.length && nonEmpty.every((value) => Number.isFinite(this.parseSortNumber(value))) ? 'number' : 'text';
+        }
+        const keys = new Map([...values].map(([row, value]) => {
+            let key = this.isEmptySortValue(value) ? null : value;
+            if (key !== null && type === 'number') key = this.parseSortNumber(key);
+            if (key !== null && (type === 'date' || type === 'datetime')) key = this.parseSortDate(key);
+            if (typeof key === 'number' && !Number.isFinite(key)) key = null;
+            return [row, key];
+        }));
+        this.filteredRows.sort((left, right) => {
+            const a = keys.get(left);
+            const b = keys.get(right);
+            if (a === null || b === null) {
+                if (a !== b) return a === null ? 1 : -1;
+            } else {
+                const result = typeof a === 'number' ? a - b : this.collator.compare(a, b);
+                if (result) return this.sortDirection === 'asc' ? result : -result;
+            }
+            return this.rowPositions.get(left) - this.rowPositions.get(right);
+        });
+    }
+
     getRowSearchText(row) {
         return this.normalize(
             row.dataset.search ||
@@ -276,6 +424,7 @@ class PaginationTable {
         });
 
         this.currentPage = 1;
+        this.sortFilteredRows();
         this.updateTable();
     }
 
@@ -292,6 +441,12 @@ class PaginationTable {
     }
 
     updateTable() {
+        if (this.hasSorted) {
+            const filtered = new Set(this.filteredRows);
+            // Move existing nodes so row listeners, checkbox state and form bindings survive.
+            [...this.filteredRows, ...this.rows.filter((row) => !filtered.has(row))]
+                .forEach((row) => row.parentNode.appendChild(row));
+        }
         this.rows.forEach((row) => this.hideRow(row));
 
         const totalPages = Math.max(1, Math.ceil(this.filteredRows.length / this.limit));
@@ -302,7 +457,7 @@ class PaginationTable {
 
         const start = (this.currentPage - 1) * this.limit;
         const end = start + this.limit;
-        const rowsToShow = this.filteredRows.slice(start, end);
+        const rowsToShow = this.paginationEnabled ? this.filteredRows.slice(start, end) : this.filteredRows;
 
         rowsToShow.forEach((row) => this.showRow(row));
 
@@ -487,58 +642,29 @@ function enhanceDataTable(table) {
 
 function enhanceDataTables() {
     document.querySelectorAll('table').forEach(enhanceDataTable);
+    autoInitPaginationTables();
 }
 
 function hasEditableTableFields(table) {
-    return Boolean(table.querySelector(
+    return Boolean(table?.querySelector(
         'input:not([type="hidden"]):not([type="submit"]):not([type="button"]), select, textarea'
     ));
 }
 
+function hasOrderSensitiveTableFields(table) {
+    return Boolean(table.querySelector(
+        'input:not([type="hidden"]):not([type="submit"]):not([type="button"]):not([type="checkbox"]):not([type="radio"]), select, textarea'
+    ));
+}
+
 function autoInitPaginationTables() {
-    document.querySelectorAll('table').forEach((table, index) => {
-        if (table.dataset.paginationInitialized === 'true') return;
-        if (table.closest('[data-no-pagination="true"]')) return;
-        if (table.dataset.noPagination === 'true') return;
-        if (table.dataset.tablePagination === 'false') return;
-        if (hasEditableTableFields(table)) return;
-
-        const tbody = table.querySelector('tbody');
-        if (!tbody) return;
-
-        const tbodyRows = Array.from(
-            tbody.querySelectorAll('tr:not([data-pagination-empty="true"])')
-        ).filter((row) => row.querySelectorAll('td').length > 0 && !row.querySelector('.empty-table'));
-
-        if (!tbodyRows.length) return;
-
-        if (!table.id) {
-            table.id = `auto-table-${index + 1}`;
-        }
-
-        const rowClass = `${table.id}-row`;
-
-        tbodyRows.forEach((row) => {
-            row.classList.add(rowClass);
-
-            if (!row.dataset.search) {
-                row.dataset.search = row.textContent.trim();
-            }
-
-            if (!row.dataset.filter) {
-                row.dataset.filter =
-                    row.dataset.status ||
-                    row.dataset.type ||
-                    row.dataset.category ||
-                    'ALL';
-            }
-        });
-
-        ensureTableControls(table);
+    document.querySelectorAll('table').forEach((table) => {
+        if (table.paginationTableInstance) return;
+        if (hasOrderSensitiveTableFields(table) || table.closest('[data-table-sort="false"]')) return;
+        if (!table.tBodies.length) return;
 
         new PaginationTable({
-            rowSelector: `#${table.id} tbody tr.${rowClass}:not([data-pagination-empty="true"])`,
-            tableId: table.id,
+            tableId: ensureTableId(table),
             searchInputId: table.dataset.searchInput || null,
             filterSelectId: table.dataset.filterSelect || null,
             limitSelectId: table.dataset.limitSelect || null,
@@ -547,53 +673,66 @@ function autoInitPaginationTables() {
     });
 }
 
-function ensureTableControls(table) {
-    const panel =
-        table.closest('.panel') ||
-        table.closest('.table-card') ||
-        table.closest('section') ||
-        table.parentElement;
+function ensureTableId(table) {
+    if (!table.id) {
+        let index = 1;
+        while (document.getElementById(`auto-table-${index}`)) index += 1;
+        table.id = `auto-table-${index}`;
+    }
+    return table.id;
+}
 
-    if (!panel) return;
+function findTableControl(table, selector) {
+    if (!table) return null;
+    const panel = table.closest('.panel, .table-panel, .table-card, section') || table.parentElement;
+    const candidates = Array.from(panel.querySelectorAll(selector));
+    const owned = candidates.find((element) => element.dataset.tableOwner === table.id);
+    if (owned) return owned;
 
-    let controls = panel.querySelector('.table-footer-controls');
-    const tableWrapper = table.closest('.table-scroll, .overflow-x-auto') || table.parentElement;
+    const wrapper = table.closest('.table-scroll, .data-table-scroll, .overflow-x-auto') || table;
+    const unowned = candidates.filter((element) => !element.dataset.tableOwner && !element.closest('table'));
+    return unowned.find((element) => element.previousElementSibling === wrapper || element.nextElementSibling === wrapper) ||
+        (panel.querySelectorAll('table').length === 1 ? unowned[0] : null);
+}
+
+function ensureTableControls(table, paginationEnabled = true) {
+    ensureTableId(table);
+    let controls = findTableControl(table, '.table-footer-controls');
+    const wrapper = table.closest('.table-scroll, .data-table-scroll, .overflow-x-auto') || table;
 
     if (!controls) {
         controls = document.createElement('div');
         controls.className = 'table-footer-controls';
         controls.dataset.autoCreated = 'true';
 
-        const searchLabel = table.dataset.searchLabel || 'Szukaj';
-        const searchPlaceholder = table.dataset.searchPlaceholder || 'Wpisz szukaną frazę...';
-        const limitLabel = table.dataset.limitLabel || 'Na stronę';
-
-        controls.innerHTML = `
-            <div class="table-control">
-                <label for="${table.id}-search">${searchLabel}</label>
-                <input type="search" id="${table.id}-search" class="table-search" placeholder="${searchPlaceholder}" data-table-search>
-            </div>
-            <div class="table-control">
-                <label for="${table.id}-limit">${limitLabel}</label>
-                <select id="${table.id}-limit" class="table-limit" data-table-limit>
-                    <option value="10">10</option>
-                    <option value="25">25</option>
-                    <option value="50">50</option>
-                    <option value="100">100</option>
-                </select>
-            </div>
-        `;
+        if (paginationEnabled) {
+            const addControl = (suffix, labelText, field) => {
+                const control = document.createElement('div');
+                control.className = 'table-control';
+                const label = document.createElement('label');
+                label.htmlFor = `${table.id}-${suffix}`;
+                label.textContent = labelText;
+                field.id = label.htmlFor;
+                control.append(label, field);
+                controls.appendChild(control);
+            };
+            const search = document.createElement('input');
+            search.type = 'search';
+            search.className = 'table-search';
+            search.dataset.tableSearch = '';
+            search.placeholder = table.dataset.searchPlaceholder || 'Wpisz szukaną frazę...';
+            addControl('search', table.dataset.searchLabel || 'Szukaj', search);
+            const limit = document.createElement('select');
+            limit.className = 'table-limit';
+            limit.dataset.tableLimit = '';
+            [10, 25, 50, 100].forEach((value) => limit.add(new Option(String(value), String(value))));
+            addControl('limit', table.dataset.limitLabel || 'Na stronę', limit);
+        }
     }
 
-    const heading = panel.querySelector('.section-heading');
-
-    if (heading && controls.previousElementSibling !== heading) {
-        heading.insertAdjacentElement('afterend', controls);
-    } else if (tableWrapper && controls.compareDocumentPosition(tableWrapper) & Node.DOCUMENT_POSITION_PRECEDING) {
-        tableWrapper.parentNode.insertBefore(controls, tableWrapper);
-    } else if (tableWrapper && !panel.contains(controls)) {
-        tableWrapper.parentNode.insertBefore(controls, tableWrapper);
-    }
+    controls.dataset.tableOwner = table.id;
+    if (controls.nextElementSibling !== wrapper) wrapper.before(controls);
+    return controls;
 }
 
 function getResizeText(field) {
@@ -654,7 +793,6 @@ function enhanceAutoResizeFields(root = document) {
 
 document.addEventListener('DOMContentLoaded', () => {
     enhanceDataTables();
-    autoInitPaginationTables();
     enhanceAutoResizeFields();
 });
 

@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load l10n %}
 {% load static %}
 
 {% block title %}Statystyki stada{% endblock %}
@@ -50,20 +51,20 @@
             <table class="data-table">
                 <thead>
                     <tr>
-                        <th>Pozycja</th>
-                        <th>Numer kolczyka</th>
+                        <th data-sort-type="number">Pozycja</th>
+                        <th data-sort-type="natural">Numer kolczyka</th>
                         <th>Status</th>
-                        <th class="text-right">Wynik</th>
-                        <th class="text-right">Akcje</th>
+                        <th data-sort-type="number" class="text-right">Wynik</th>
+                        <th data-sort-type="none" class="text-right">Akcje</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for item in top_sows %}
                     <tr>
-                        <td>{{ forloop.counter }}</td>
-                        <td><a href="{% url 'sow_detail' item.id %}" class="table-link"><strong>{{ item.ear_tag }}</strong></a></td>
+                        <td data-sort-value="{{ forloop.counter|default_if_none:''|unlocalize }}">{{ forloop.counter }}</td>
+                        <td data-sort-value="{{ item.ear_tag }}"><a href="{% url 'sow_detail' item.id %}" class="table-link"><strong>{{ item.ear_tag }}</strong></a></td>
                         <td><span class="status-pill">{{ item.status }}</span></td>
-                        <td class="text-right"><strong>{{ item.total_value }}</strong> {{ current_metric.unit }}</td>
+                        <td data-sort-value="{{ item.total_value|default_if_none:''|unlocalize }}" class="text-right"><strong>{{ item.total_value }}</strong> {{ current_metric.unit }}</td>
                         <td class="text-right">
                             <div class="row-actions">
                                 <a href="{% url 'edit_sow' item.id %}" class="table-link">Edytuj</a>

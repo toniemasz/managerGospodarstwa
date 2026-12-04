@@ -32,6 +32,22 @@ Playwright/axe.
 
 ## Status rekomendacji
 
+Uzupełnienie 2026-12-04 — wspólne tabele: sortowanie w nagłówkach z małymi
+strzałkami, semantycznymi przyciskami i `aria-sort`; do 720 px wybór kolumny
+oraz kierunku nad każdą tabelą. Kontrolki używają istniejących tokenów,
+zachowują niezależność tabel i brak paginacji tam, gdzie była wyłączona.
+Formsety i tabele etapów produkcji pozostają poza sortowaniem. Kolumna „Poród”
+pokazuje ostatnią datę wyłącznie karmiącym, pozostałym datę przewidywaną.
+
+Opcjonalne testy Chrome w `common/tests/test_table_manager_browser.py`
+sprawdzają render szablonu macior na syntetycznych danych przy
+360/720/900/1024/1440 px, light/dark/system (oba warianty systemowe) i
+compact/standard/comfortable — 60 kombinacji bez globalnego overflow.
+Sprawdzono długi polski opis czynności, daty/liczby, kontrolki dotykowe 44 px,
+klawiaturę/focus, pusty wynik i brak wyjątków JS. CSS zoom 200% sprawdzono
+na desktopie. Nie jest to kontrola fizycznego telefonu, natywnego zoomu,
+czytnika ekranu ani pełnych procesów HTTP z autoryzacją i zapisem.
+
 Uzupełnienie 2026-11-20 — panel szczepień: nad wszystkimi grupami dodano
 przycisk „Odznacz wszystkie” / „Zaznacz wszystkie”, reagujący również na ręczny
 wybór. Wykorzystuje istniejące klasy przycisków i akcji, bez zmian CSS.

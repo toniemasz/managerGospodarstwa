@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load l10n %}
 
 {% block title %}Upadki{% endblock %}
 
@@ -46,42 +47,42 @@
             <table class="data-table mobile-card-table" data-mobile-cards="true">
                 <thead>
                     <tr>
-                        <th>Data</th>
+                        <th data-sort-type="date">Data</th>
                         <th>Typ</th>
                         <th>Źródło</th>
-                        <th>Maciora</th>
-                        <th>Cykl</th>
-                        <th class="text-right">Liczba</th>
+                        <th data-sort-type="natural">Maciora</th>
+                        <th data-sort-type="date">Cykl</th>
+                        <th data-sort-type="number" class="text-right">Liczba</th>
                         <th>Przyczyna</th>
                         <th>Notatka</th>
                         <th>Utworzył</th>
-                        <th>Utworzono</th>
-                        <th>Akcje</th>
+                        <th data-sort-type="datetime">Utworzono</th>
+                        <th data-sort-type="none">Akcje</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for report in mortality_reports %}
                     <tr>
-                        <td data-label="Data"><strong>{{ report.mortality_date|date:"d.m.Y" }}</strong></td>
+                        <td data-sort-value="{{ report.mortality_date|date:'Y-m-d' }}" data-label="Data"><strong>{{ report.mortality_date|date:"d.m.Y" }}</strong></td>
                         <td data-label="Typ">
                             <span class="status-pill{% if report.mortality_type == 'sow' %} status-red{% else %} status-amber{% endif %}">
                                 {{ report.get_mortality_type_display }}
                             </span>
                         </td>
                         <td data-label="Źródło">{% if report.mortality_type == 'PRZED_ODSADZENIEM' %}Historyczny wpis ręczny{% else %}Ręczne{% endif %}</td>
-                        <td data-label="Maciora">
+                        <td data-sort-value="{{ report.sow.ear_tag }}" data-label="Maciora">
                             {% if report.sow %}
                                 <a href="{% url 'sow_detail' report.sow.id %}" class="table-link">{{ report.sow.ear_tag }}</a>
                             {% else %}
                                 —
                             {% endif %}
                         </td>
-                        <td data-label="Cykl">{% if report.farrowing %}Oproszenie {{ report.farrowing.event_date|date:'d.m.Y' }}{% else %}—{% endif %}</td>
-                        <td data-label="Liczba" class="text-right"><strong>{{ report.quantity }}</strong> szt.</td>
+                        <td data-sort-value="{{ report.farrowing.event_date|date:'Y-m-d' }}" data-label="Cykl">{% if report.farrowing %}Oproszenie {{ report.farrowing.event_date|date:'d.m.Y' }}{% else %}—{% endif %}</td>
+                        <td data-sort-value="{{ report.quantity|default_if_none:''|unlocalize }}" data-label="Liczba" class="text-right"><strong>{{ report.quantity }}</strong> szt.</td>
                         <td data-label="Przyczyna">{{ report.reason|default:"—" }}</td>
                         <td data-label="Notatka">{{ report.note|default:"—" }}</td>
                         <td data-label="Utworzył">{{ report.created_by.username|default:"—" }}</td>
-                        <td data-label="Utworzono">{{ report.created_at|date:"d.m.Y H:i" }}</td>
+                        <td data-sort-value="{{ report.created_at|date:'c' }}" data-label="Utworzono">{{ report.created_at|date:"d.m.Y H:i" }}</td>
                         <td data-label="Akcje">
                             {% if report.mortality_type != 'MACIORA' %}
                                 <div class="row-actions">
@@ -94,7 +95,7 @@
                     {% endfor %}
                     {% for row in automatic_mortality_rows %}
                     <tr>
-                        <td data-label="Data"><strong>{{ row.mortality_date|date:"d.m.Y" }}</strong></td>
+                        <td data-sort-value="{{ row.mortality_date|date:'Y-m-d' }}" data-label="Data"><strong>{{ row.mortality_date|date:"d.m.Y" }}</strong></td>
                         <td data-label="Typ">
                             {% if row.is_automatic_mortality %}
                                 <span class="status-pill status-amber">Przed odsadzeniem</span>
@@ -103,9 +104,9 @@
                             {% endif %}
                         </td>
                         <td data-label="Źródło">Automatycznie z odsadzenia</td>
-                        <td data-label="Maciora"><a href="{% url 'sow_detail' row.sow.id %}" class="table-link">{{ row.sow.ear_tag }}</a></td>
-                        <td data-label="Cykl">{{ row.cycle_label }}</td>
-                        <td data-label="Liczba" class="text-right">
+                        <td data-sort-value="{{ row.sow.ear_tag }}" data-label="Maciora"><a href="{% url 'sow_detail' row.sow.id %}" class="table-link">{{ row.sow.ear_tag }}</a></td>
+                        <td data-sort-value="{{ row.farrowing.event_date|date:'Y-m-d' }}" data-label="Cykl">{{ row.cycle_label }}</td>
+                        <td data-sort-value="{% if row.is_automatic_mortality %}{{ row.automatic_deaths|unlocalize }}{% else %}{{ row.unrecorded_inflow|unlocalize }}{% endif %}" data-label="Liczba" class="text-right">
                             <strong>{% if row.is_automatic_mortality %}{{ row.automatic_deaths }}{% else %}{{ row.unrecorded_inflow }}{% endif %} szt.</strong>
                         </td>
                         <td data-label="Przyczyna">{{ row.explanation }}</td>

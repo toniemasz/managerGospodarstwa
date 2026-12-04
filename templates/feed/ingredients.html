@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load l10n %}
 {% load feed_format %}
 {% block title %}Składniki{% endblock %}
 
@@ -29,8 +30,8 @@
                         <th>Nazwa</th>
                         <th>Opis</th>
                         <th>Przechowywanie</th>
-                        <th class="text-right">Próg niskiego stanu</th>
-                        <th class="text-right">Akcje</th>
+                        <th data-sort-type="number" class="text-right">Próg niskiego stanu</th>
+                        <th data-sort-type="none" class="text-right">Akcje</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -45,7 +46,7 @@
                                 <span class="status-pill">Worek</span>
                             {% endif %}
                         </td>
-                        <td class="text-right">{{ ingredient.low_stock_threshold_kg|feed_quantity }}</td>
+                        <td data-sort-value="{{ ingredient.low_stock_threshold_kg|default_if_none:''|unlocalize }}" class="text-right">{{ ingredient.low_stock_threshold_kg|feed_quantity }}</td>
                         <td class="text-right">
                             <div class="row-actions">
                                 <a href="{% url 'edit_ingredient' ingredient.id %}" class="table-link">Edytuj</a>

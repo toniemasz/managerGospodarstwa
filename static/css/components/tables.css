@@ -422,3 +422,74 @@ tbody tr:last-child td {
 .is-hidden-by-table-manager {
     display: none !important;
 }
+
+th.table-sortable {
+    padding: 0;
+}
+
+.table-sort-button {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .4rem;
+    width: 100%;
+    min-height: var(--button-height);
+    border: 0;
+    border-radius: var(--radius-sm);
+    padding: var(--table-cell-padding-y) var(--table-cell-padding-x);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+    text-align: inherit;
+    text-transform: inherit;
+    cursor: pointer;
+}
+
+.table-sort-button:hover,
+th[aria-sort="ascending"],
+th[aria-sort="descending"] {
+    background: var(--primary-soft);
+    color: var(--primary-dark);
+}
+
+.table-sort-button:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: -2px;
+}
+
+.table-sort-indicator {
+    flex: 0 0 auto;
+    font-size: .85em;
+    letter-spacing: 0;
+}
+
+.table-control.table-sort-control {
+    display: none;
+}
+
+/* A sort-only toolbar is needed when mobile cards hide the table headings. */
+.table-footer-controls:not(:has(> :not(.table-sort-control))) {
+    display: none;
+}
+
+@media (max-width: 720px) {
+    .table-control.table-sort-control {
+        display: flex;
+        min-width: min(100%, 12rem);
+    }
+
+    .table-footer-controls:not(:has(> :not(.table-sort-control))) {
+        display: flex;
+    }
+
+    .table-sort-control select {
+        min-height: 44px;
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    .table-sort-button {
+        min-height: 44px;
+    }
+}

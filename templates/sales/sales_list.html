@@ -61,14 +61,14 @@
             <table class="data-table" id="salesTable" data-mobile-cards="true">
                 <thead>
                     <tr>
-                        <th>Data sprzedaży</th>
+                        <th data-sort-type="date">Data sprzedaży</th>
                         <th>Dokument</th>
                         <th>Tatuaż</th>
                         <th>Status</th>
-                        <th class="text-right">Ilość</th>
-                        <th class="text-right">Waga</th>
-                        <th class="text-right">Netto</th>
-                        <th class="text-right">Akcje</th>
+                        <th data-sort-type="number" class="text-right">Ilość</th>
+                        <th data-sort-type="number" class="text-right">Waga</th>
+                        <th data-sort-type="number" class="text-right">Netto</th>
+                        <th data-sort-type="none" class="text-right">Akcje</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -76,7 +76,7 @@
                     <tr class="sale-row"
                         data-search="{{ sale.document_number }} {{ sale.tattoo }} {{ sale.sale_date|date:'d.m.Y' }}"
                         data-filter="{% if sale.no_settlement %}PENDING{% elif sale.settlement_review_required %}REVIEW{% else %}READY{% endif %}">
-                        <td><strong>{{ sale.sale_date|date:"d.m.Y"|default:"--" }}</strong></td>
+                        <td data-sort-value="{{ sale.sale_date|date:'Y-m-d' }}"><strong>{{ sale.sale_date|date:"d.m.Y"|default:"--" }}</strong></td>
                         <td>
                             <a href="{% url 'edit_sale' sale.id %}" class="table-link">{{ sale.document_number|default:"--" }}</a>
                         </td>
@@ -88,9 +88,9 @@
                                 <span class="status-pill status-green">{{ sale.settlement_status }}</span>
                             {% endif %}
                         </td>
-                        <td class="text-right">{{ sale.quantity }}</td>
-                        <td class="text-right">{{ sale.total_weight|smart_unit:"kg" }}</td>
-                        <td class="text-right"><strong>{{ sale.net_price|smart_number }}</strong> PLN</td>
+                        <td data-sort-value="{{ sale.quantity|default_if_none:''|unlocalize }}" class="text-right">{{ sale.quantity }}</td>
+                        <td data-sort-value="{{ sale.total_weight|default_if_none:''|unlocalize }}" class="text-right">{{ sale.total_weight|smart_unit:"kg" }}</td>
+                        <td data-sort-value="{{ sale.net_price|default_if_none:''|unlocalize }}" class="text-right"><strong>{{ sale.net_price|smart_number }}</strong> PLN</td>
                         <td class="text-right">
                             <a href="{% url 'edit_sale' sale.id %}" class="table-link">Edytuj</a>
                         </td>
