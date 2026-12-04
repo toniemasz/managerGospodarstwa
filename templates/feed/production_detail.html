@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load l10n %}
 {% load feed_format %}
 {% block title %}Szczegóły śrutowania{% endblock %}
 {% block content %}
@@ -27,14 +28,14 @@
         </div>
         <div class="table-scroll">
             <table class="data-table mobile-card-table" data-mobile-cards="true">
-                <thead><tr><th>Składnik</th><th>Źródło</th><th class="text-right">Udział</th><th class="text-right">Ilość</th></tr></thead>
+                <thead><tr><th>Składnik</th><th>Źródło</th><th data-sort-type="number" class="text-right">Udział</th><th data-sort-type="number" class="text-right">Ilość</th></tr></thead>
                 <tbody>
                     {% for item in all_items %}
                         <tr>
                             <td data-label="Składnik"><strong>{{ item.name }}</strong></td>
                             <td data-label="Źródło">{% if item.is_in_bin %}Silos{% else %}Ręcznie{% endif %}</td>
-                            <td data-label="Udział" class="text-right">{{ item.percentage|feed_percent }}</td>
-                            <td data-label="Ilość" class="text-right">{{ item.weight_kg|feed_quantity }}</td>
+                            <td data-sort-value="{{ item.percentage|default_if_none:''|unlocalize }}" data-label="Udział" class="text-right">{{ item.percentage|feed_percent }}</td>
+                            <td data-sort-value="{{ item.weight_kg|default_if_none:''|unlocalize }}" data-label="Ilość" class="text-right">{{ item.weight_kg|feed_quantity }}</td>
                         </tr>
                     {% empty %}
                         <tr><td colspan="4" class="empty-table">Brak składników w zapisanej recepturze.</td></tr>

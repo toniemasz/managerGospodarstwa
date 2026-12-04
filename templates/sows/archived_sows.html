@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load l10n %}
 
 {% block title %}Archiwum macior{% endblock %}
 
@@ -23,28 +24,28 @@
             <table class="data-table">
                 <thead>
                     <tr>
-                        <th>Nr kolczyka</th>
+                        <th data-sort-type="natural">Nr kolczyka</th>
                         <th>Ostatni status</th>
                         <th>Powód</th>
-                        <th>W stadzie od</th>
-                        <th>Data upadku</th>
-                        <th class="text-right">Urodzone żywe</th>
-                        <th class="text-right">Akcje</th>
+                        <th data-sort-type="date">W stadzie od</th>
+                        <th data-sort-type="date">Data upadku</th>
+                        <th data-sort-type="number" class="text-right">Urodzone żywe</th>
+                        <th data-sort-type="none" class="text-right">Akcje</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for sow in archived_sows %}
                     <tr>
-                        <td><a href="{% url 'sow_detail' sow.id %}" class="table-link">{{ sow.ear_tag }}</a></td>
+                        <td data-sort-value="{{ sow.ear_tag }}"><a href="{% url 'sow_detail' sow.id %}" class="table-link">{{ sow.ear_tag }}</a></td>
                         <td><span class="status-pill">{{ sow.dynamic_status_display }}</span></td>
                         <td>
                             <span class="status-pill{% if sow.archive_reason == 'death' %} status-red{% endif %}">
                                 {{ sow.archive_reason_display }}
                             </span>
                         </td>
-                        <td>{{ sow.entry_date|date:"d.m.Y" }}</td>
-                        <td>{{ sow.death_date|date:"d.m.Y"|default:"—" }}</td>
-                        <td class="text-right"><strong>{{ sow.total_born_alive }}</strong> szt.</td>
+                        <td data-sort-value="{{ sow.entry_date|date:'Y-m-d' }}">{{ sow.entry_date|date:"d.m.Y" }}</td>
+                        <td data-sort-value="{{ sow.death_date|date:'Y-m-d' }}">{{ sow.death_date|date:"d.m.Y"|default:"—" }}</td>
+                        <td data-sort-value="{{ sow.total_born_alive|default_if_none:''|unlocalize }}" class="text-right"><strong>{{ sow.total_born_alive }}</strong> szt.</td>
                         <td class="text-right">
                             <div class="row-actions">
                                 <a href="{% url 'edit_sow' sow.id %}" class="table-link">Edytuj</a>

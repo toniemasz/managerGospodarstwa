@@ -4,6 +4,32 @@ Wpisy są w kolejności od najnowszego. Ten plik nie zastępuje historii Git ani
 changelogu produktu. Zapisuje zmiany wpływające na mapę projektu, źródła prawdy,
 publiczne wejścia, krytyczne testy i wspólny UX.
 
+## 2026-12-04 — data porodu i wspólne sortowanie tabel
+
+- kolumna „Poród” listy macior korzysta z istniejącego
+  `sow_lifecycle.Sow.last_farrowing_date` wyłącznie przy `LACTATING`;
+  pozostałe statusy zachowują datę przewidywaną, obie daty mają podpis;
+- rozszerzono `PaginationTable`, `enhanceDataTables()` i `ensureTableControls()`:
+  sortowanie pełnego wyniku filtra przed paginacją, przenoszenie istniejących
+  wierszy DOM, własność kontrolek i niezależny stan każdej tabeli;
+- dodano typy oraz surowe klucze sortowania (ISO/unlocalize) w szablonach
+  domen i raportów, wyłączono formularze o istotnej kolejności, zachowano
+  tabele bez paginacji i domyślną kolejność do pierwszego wyboru;
+- wspólny CSS wykorzystuje tokeny motywów; nagłówki mają przyciski,
+  `aria-sort` i strzałki, mobile ma wybór kolumny oraz kierunku;
+- dodano opcjonalne testy Playwright/Chrome i testy prezentacji szablonu,
+  uzupełniono mapę projektu, macierz testów oraz audyt UX.
+
+Weryfikacja: 33 ukierunkowane testy zaliczone bez SQL, w tym 13 przypadków
+przeglądarkowych, 60 kombinacji szerokości/motywu/gęstości dashboardu i
+CSS zoom 200%; kompilacja wszystkich 29 szablonów tabel, składnia JS i
+`git diff --check`. Pełnego zestawu nie uruchamiano zgodnie z poleceniem.
+Testy przeglądarkowe korzystają z syntetycznych danych i lokalnych zasobów;
+pełnych procesów HTTP, natywnego zoomu i fizycznego telefonu nie sprawdzano.
+
+Brak zmian modeli, migracji, zapisów domenowych, FIFO i kosztów.
+Praca na `develop`, bez `git add`, commitów, pushy i zmian na GitHubie.
+
 ## 2026-11-23 — HTTP 500 na produkcyjnym logowaniu
 
 - dołączono do Git istniejący `static/images/favicon.svg`, wymagany przez

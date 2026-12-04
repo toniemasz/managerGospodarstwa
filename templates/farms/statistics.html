@@ -169,15 +169,15 @@
         {% if timeline %}
         <div class="table-scroll">
             <table class="data-table mobile-card-table">
-                <thead><tr><th>Miesiąc</th><th class="text-right">Sprzedaż netto</th><th class="text-right">Koszt paszy</th><th class="text-right">Inne koszty</th><th class="text-right">Wynik netto</th></tr></thead>
+                <thead><tr><th data-sort-type="natural">Miesiąc</th><th data-sort-type="number" class="text-right">Sprzedaż netto</th><th data-sort-type="number" class="text-right">Koszt paszy</th><th data-sort-type="number" class="text-right">Inne koszty</th><th data-sort-type="number" class="text-right">Wynik netto</th></tr></thead>
                 <tbody>
                     {% for row in timeline %}
                     <tr>
-                        <td data-label="Miesiąc">{{ row.month }}</td>
-                        <td data-label="Sprzedaż netto" class="text-right">{{ row.sales_net|smart_unit:"zł" }}</td>
-                        <td data-label="Koszt paszy" class="text-right">{{ row.feed_cost|smart_unit:"zł" }}</td>
-                        <td data-label="Inne koszty" class="text-right">{{ row.additional_cost|smart_unit:"zł" }}</td>
-                        <td data-label="Wynik netto" class="text-right {% if row.result_net < 0 %}value-negative{% else %}value-positive{% endif %}"><strong>{{ row.result_net|smart_unit:"zł" }}</strong></td>
+                        <td data-sort-value="{{ row.month }}" data-label="Miesiąc">{{ row.month }}</td>
+                        <td data-sort-value="{{ row.sales_net|default_if_none:''|unlocalize }}" data-label="Sprzedaż netto" class="text-right">{{ row.sales_net|smart_unit:"zł" }}</td>
+                        <td data-sort-value="{{ row.feed_cost|default_if_none:''|unlocalize }}" data-label="Koszt paszy" class="text-right">{{ row.feed_cost|smart_unit:"zł" }}</td>
+                        <td data-sort-value="{{ row.additional_cost|default_if_none:''|unlocalize }}" data-label="Inne koszty" class="text-right">{{ row.additional_cost|smart_unit:"zł" }}</td>
+                        <td data-sort-value="{{ row.result_net|default_if_none:''|unlocalize }}" data-label="Wynik netto" class="text-right {% if row.result_net < 0 %}value-negative{% else %}value-positive{% endif %}"><strong>{{ row.result_net|smart_unit:"zł" }}</strong></td>
                     </tr>
                     {% endfor %}
                 </tbody>

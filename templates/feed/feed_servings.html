@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load l10n %}
 {% load feed_format %}
 
 {% block title %}Zużycie paszy{% endblock %}
@@ -21,25 +22,25 @@
             <table class="data-table mobile-card-table" data-mobile-cards="true">
                 <thead>
                     <tr>
-                        <th>Data</th>
+                        <th data-sort-type="datetime">Data</th>
                         <th>Produkt</th>
-                        <th class="text-right">Ilość</th>
-                        <th class="text-right">Koszt analityczny</th>
+                        <th data-sort-type="number" class="text-right">Ilość</th>
+                        <th data-sort-type="number" class="text-right">Koszt analityczny</th>
                         <th>Tryb</th>
                         <th>Notatka</th>
-                        <th class="text-right">Akcje</th>
+                        <th data-sort-type="none" class="text-right">Akcje</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for serving in servings %}
                     <tr>
-                        <td data-label="Data">
+                        <td data-sort-value="{{ serving.date|date:'Y-m-d' }}T{% if serving.time %}{{ serving.time|time:'H:i:s' }}{% else %}00:00:00{% endif %}" data-label="Data">
                             {{ serving.date|date:"d.m.Y" }}
                             {% if serving.time %}{{ serving.time|time:"H:i" }}{% endif %}
                         </td>
                         <td data-label="Produkt"><strong>{{ serving.product.name }}</strong></td>
-                        <td data-label="Ilość" class="text-right">{{ serving.quantity_kg|feed_quantity }}</td>
-                        <td data-label="Koszt analityczny" class="text-right">{{ serving.total_cost|feed_money }}</td>
+                        <td data-sort-value="{{ serving.quantity_kg|default_if_none:''|unlocalize }}" data-label="Ilość" class="text-right">{{ serving.quantity_kg|feed_quantity }}</td>
+                        <td data-sort-value="{{ serving.total_cost|default_if_none:''|unlocalize }}" data-label="Koszt analityczny" class="text-right">{{ serving.total_cost|feed_money }}</td>
                         <td data-label="Tryb">{% if serving.is_automatic %}Automatyczne{% else %}Ręczne{% endif %}</td>
                         <td data-label="Notatka">{{ serving.note|default:"—" }}</td>
                         <td data-label="Akcje" class="text-right">

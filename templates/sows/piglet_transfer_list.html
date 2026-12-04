@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load l10n %}
 
 {% block title %}Przeniesienia prosiąt{% endblock %}
 
@@ -27,14 +28,14 @@
         {% if transfers %}
         <div class="table-scroll">
             <table class="data-table mobile-card-table" data-mobile-cards="true">
-                <thead><tr><th>Data</th><th>Źródło</th><th>Cel</th><th class="text-right">Liczba</th><th>Notatka</th><th>Status</th><th>Akcje</th></tr></thead>
+                <thead><tr><th data-sort-type="date">Data</th><th data-sort-type="natural">Źródło</th><th data-sort-type="natural">Cel</th><th data-sort-type="number" class="text-right">Liczba</th><th>Notatka</th><th>Status</th><th data-sort-type="none">Akcje</th></tr></thead>
                 <tbody>
                     {% for transfer in transfers %}
                     <tr>
-                        <td data-label="Data"><strong>{{ transfer.transfer_date|date:'d.m.Y' }}</strong></td>
-                        <td data-label="Źródło"><a href="{% url 'sow_detail' transfer.source_farrowing.sow_id %}" class="table-link">{{ transfer.source_farrowing.sow.ear_tag }}</a><br><small>Oproszenie {{ transfer.source_farrowing.event_date|date:'d.m.Y' }}</small></td>
-                        <td data-label="Cel"><a href="{% url 'sow_detail' transfer.target_farrowing.sow_id %}" class="table-link">{{ transfer.target_farrowing.sow.ear_tag }}</a><br><small>Oproszenie {{ transfer.target_farrowing.event_date|date:'d.m.Y' }}</small></td>
-                        <td data-label="Liczba" class="text-right"><strong>{{ transfer.quantity }} szt.</strong></td>
+                        <td data-sort-value="{{ transfer.transfer_date|date:'Y-m-d' }}" data-label="Data"><strong>{{ transfer.transfer_date|date:'d.m.Y' }}</strong></td>
+                        <td data-sort-value="{{ transfer.source_farrowing.sow.ear_tag }}" data-label="Źródło"><a href="{% url 'sow_detail' transfer.source_farrowing.sow_id %}" class="table-link">{{ transfer.source_farrowing.sow.ear_tag }}</a><br><small>Oproszenie {{ transfer.source_farrowing.event_date|date:'d.m.Y' }}</small></td>
+                        <td data-sort-value="{{ transfer.target_farrowing.sow.ear_tag }}" data-label="Cel"><a href="{% url 'sow_detail' transfer.target_farrowing.sow_id %}" class="table-link">{{ transfer.target_farrowing.sow.ear_tag }}</a><br><small>Oproszenie {{ transfer.target_farrowing.event_date|date:'d.m.Y' }}</small></td>
+                        <td data-sort-value="{{ transfer.quantity|default_if_none:''|unlocalize }}" data-label="Liczba" class="text-right"><strong>{{ transfer.quantity }} szt.</strong></td>
                         <td data-label="Notatka">{{ transfer.note|default:'—' }}</td>
                         <td data-label="Status">{% if transfer.is_canceled %}<span class="status-pill status-red">Anulowane</span>{% else %}<span class="status-pill status-green">Aktywne</span>{% endif %}</td>
                         <td data-label="Akcje">

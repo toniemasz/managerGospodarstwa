@@ -317,6 +317,25 @@ Bezpośrednie importy wielu modeli przez backup/CSV i generator danych są
   `tables.css`;
 - style stron i breakpointy: `pages/app-pages.css`, `pages/responsive.css`;
 - wspólny JS: `static/js/core/app.js`, `table-manager.js`;
+- `PaginationTable` w `table-manager.js` obsługuje wspólnie sortowanie,
+  wyszukiwanie, filtr i paginację. Sortuje cały przefiltrowany zbiór przed
+  podziałem na strony i przenosi istniejące wiersze DOM. Każda tabela ma własny
+  stan oraz kontrolki oznaczone `data-table-owner`;
+- kontrakt sortowania: nagłówek `data-sort-type="number|date|datetime|text|natural|none"`
+  (brak atrybutu: autodetekcja), komórka `data-sort-value` z surową liczbą
+  przez `unlocalize` lub datą ISO. Pusta wartość trafia na koniec w obu
+  kierunkach. Tekst i kolczyki korzystają z `Intl.Collator('pl', {numeric: true})`;
+- `data-table-sort="false"` wyłącza mechanizm dla tabel o istotnej kolejności
+  (formsety i etapy produkcji). Edytowalne pola są również wykrywane
+  automatycznie; checkboxy wyboru nie blokują sortowania pozostałych kolumn.
+  `data-no-pagination="true"` i `data-table-pagination="false"` zachowują brak
+  paginacji, pozwalając sortować dane odczytowe;
+- nagłówki sortowania są przyciskami z `aria-sort` na `th`; do 720 px każda
+  tabela udostępnia wybór kolumny i kierunku nad tabelą. Początkowa kolejność
+  pozostaje kolejnością otrzymaną z backendu;
+- kolumna „Poród” w `sows/dashboard.html` prezentuje `last_farrowing_date`
+  wyłącznie dla `LACTATING`, a dla pozostałych statusów istniejącą
+  `expected_farrowing_date`; obie wartości pochodzą z `sow_lifecycle.Sow`;
 - `FormsetController` w `app.js` jest wspólnym mechanizmem klonowania,
   usuwania, focusu, management form i pustego stanu; hooki sprzedaży, receptur,
   dostaw i zdarzeń pozostają domenowe;

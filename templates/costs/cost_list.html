@@ -58,24 +58,24 @@
                     <table class="data-table mobile-card-table cost-history-table" data-mobile-cards="true">
                         <thead>
                             <tr>
-                                <th>Data kosztu</th>
-                                <th class="text-right">Kwota</th>
+                                <th data-sort-type="date">Data kosztu</th>
+                                <th data-sort-type="number" class="text-right">Kwota</th>
                                 <th>Opis</th>
                                 <th>Dostawca</th>
                                 <th>Dokument</th>
                                 <th>Płatność</th>
                                 <th>Źródło</th>
                                 <th>Autor</th>
-                                <th>Utworzono</th>
-                                <th>Zaktualizowano</th>
-                                <th class="text-right">Akcje</th>
+                                <th data-sort-type="datetime">Utworzono</th>
+                                <th data-sort-type="datetime">Zaktualizowano</th>
+                                <th data-sort-type="none" class="text-right">Akcje</th>
                             </tr>
                         </thead>
                         <tbody>
                             {% for cost in group.costs %}
                             <tr>
-                                <td data-label="Data kosztu">{{ cost.date|date:'d.m.Y' }}</td>
-                                <td data-label="Kwota" class="text-right"><strong>{{ cost.amount|smart_unit:"zł" }}</strong></td>
+                                <td data-sort-value="{{ cost.date|date:'Y-m-d' }}" data-label="Data kosztu">{{ cost.date|date:'d.m.Y' }}</td>
+                                <td data-sort-value="{{ cost.amount|default_if_none:''|unlocalize }}" data-label="Kwota" class="text-right"><strong>{{ cost.amount|smart_unit:"zł" }}</strong></td>
                                 <td data-label="Opis" class="cost-history-description">{{ cost.description }}</td>
                                 <td data-label="Dostawca">{{ cost.supplier|default:'—' }}</td>
                                 <td data-label="Dokument">{{ cost.document_number|default:'—' }}</td>
@@ -96,8 +96,8 @@
                                 <td data-label="Autor">
                                     {% if cost.created_by %}{{ cost.created_by.get_full_name|default:cost.created_by.username }}{% else %}—{% endif %}
                                 </td>
-                                <td data-label="Utworzono">{{ cost.created_at|date:'d.m.Y H:i' }}</td>
-                                <td data-label="Zaktualizowano">{{ cost.updated_at|date:'d.m.Y H:i' }}</td>
+                                <td data-sort-value="{{ cost.created_at|date:'c' }}" data-label="Utworzono">{{ cost.created_at|date:'d.m.Y H:i' }}</td>
+                                <td data-sort-value="{{ cost.updated_at|date:'c' }}" data-label="Zaktualizowano">{{ cost.updated_at|date:'d.m.Y H:i' }}</td>
                                 <td data-label="Akcje" class="text-right">
                                     <div class="row-actions">
                                         {% if cost.production_id %}

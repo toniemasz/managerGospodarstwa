@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load l10n %}
 {% load feed_format %}
 {% block title %}Kalkulator paszy{% endblock %}
 
@@ -36,9 +37,9 @@
                     <thead>
                         <tr>
                             <th>Receptura</th>
-                            <th class="text-right">Koszt <span data-price-unit-label>PLN/t</span></th>
+                            <th data-sort-type="number" class="text-right">Koszt <span data-price-unit-label>PLN/t</span></th>
                             <th>Kompletność</th>
-                            <th class="text-right">Akcje</th>
+                            <th data-sort-type="none" class="text-right">Akcje</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -47,7 +48,7 @@
                             <td>
                                 <a href="{% url 'recipe_detail' cost.recipe_id %}" class="table-link">{{ cost.recipe_name }}</a>
                             </td>
-                            <td class="text-right">
+                            <td data-sort-value="{% if cost.is_complete %}{{ cost.cost_per_kg|default_if_none:''|unlocalize }}{% endif %}" class="text-right">
                                 {% if cost.is_complete %}
                                     <strong data-price-kg="{{ cost.cost_per_kg|feed_price:'kg' }}" data-price-ton="{{ cost.cost_per_kg|feed_price:'ton' }}">{{ cost.cost_per_kg|feed_price:'ton' }}</strong>
                                 {% else %}

@@ -83,27 +83,27 @@
                     <thead>
                         <tr>
                             <th>Składnik</th>
-                            <th class="text-right">Udział</th>
-                            <th class="text-right">Ilość dla 1 t</th>
-                            <th class="text-right">Cena składnika</th>
-                            <th class="text-right">Koszt <span data-price-unit-label>PLN/t</span></th>
-                            <th class="text-right">Akcje</th>
+                            <th data-sort-type="number" class="text-right">Udział</th>
+                            <th data-sort-type="number" class="text-right">Ilość dla 1 t</th>
+                            <th data-sort-type="number" class="text-right">Cena składnika</th>
+                            <th data-sort-type="number" class="text-right">Koszt <span data-price-unit-label>PLN/t</span></th>
+                            <th data-sort-type="none" class="text-right">Akcje</th>
                         </tr>
                     </thead>
                     <tbody>
                         {% for item in cost.item_costs %}
                         <tr>
                             <td><strong>{{ item.ingredient_name }}</strong></td>
-                            <td class="text-right">{{ item.percentage|feed_percent }}</td>
-                            <td class="text-right">{{ item.quantity_per_ton_kg|feed_quantity }}</td>
-                            <td class="text-right">
+                            <td data-sort-value="{{ item.percentage|default_if_none:''|unlocalize }}" class="text-right">{{ item.percentage|feed_percent }}</td>
+                            <td data-sort-value="{{ item.quantity_per_ton_kg|default_if_none:''|unlocalize }}" class="text-right">{{ item.quantity_per_ton_kg|feed_quantity }}</td>
+                            <td data-sort-value="{% if item.has_price %}{{ item.price_per_kg|default_if_none:''|unlocalize }}{% endif %}" class="text-right">
                                 {% if item.has_price %}
                                     <span data-price-kg="{{ item.price_per_kg|feed_price:'kg' }}" data-price-ton="{{ item.price_per_kg|feed_price:'ton' }}">{{ item.price_per_kg|feed_price:'ton' }}</span>
                                 {% else %}
                                     <span class="status-pill status-red">Brak ceny</span>
                                 {% endif %}
                             </td>
-                            <td class="text-right">
+                            <td data-sort-value="{% if item.has_price %}{{ item.cost_per_kg|default_if_none:''|unlocalize }}{% endif %}" class="text-right">
                                 {% if item.has_price %}
                                     <strong data-price-kg="{{ item.cost_per_kg|feed_price:'kg' }}" data-price-ton="{{ item.cost_per_kg|feed_price:'ton' }}">{{ item.cost_per_kg|feed_price:'ton' }}</strong>
                                 {% else %}
@@ -171,19 +171,19 @@
             <table class="data-table">
                 <thead>
                     <tr>
-                        <th>Wersja</th>
-                        <th>Okres</th>
+                        <th data-sort-type="number">Wersja</th>
+                        <th data-sort-type="datetime">Okres</th>
                         <th>Skład</th>
-                        <th class="text-right">Śrutowania</th>
+                        <th data-sort-type="number" class="text-right">Śrutowania</th>
                         <th>Status</th>
-                        <th class="text-right">Akcje</th>
+                        <th data-sort-type="none" class="text-right">Akcje</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for version in recipe_versions %}
                     <tr>
-                        <td><strong>v{{ version.version_number }}</strong></td>
-                        <td>
+                        <td data-sort-value="{{ version.version_number|default_if_none:''|unlocalize }}"><strong>v{{ version.version_number }}</strong></td>
+                        <td data-sort-value="{{ version.valid_from|date:'c' }}">
                             {{ version.valid_from|date:"d.m.Y H:i" }}
                             -
                             {% if version.valid_to %}{{ version.valid_to|date:"d.m.Y H:i" }}{% else %}teraz{% endif %}
@@ -195,7 +195,7 @@
                                 <span class="muted-small">Brak pozycji w wersji.</span>
                             {% endfor %}
                         </td>
-                        <td class="text-right">{{ version.production_count }}</td>
+                        <td data-sort-value="{{ version.production_count|default_if_none:''|unlocalize }}" class="text-right">{{ version.production_count }}</td>
                         <td>
                             {% if version.is_current %}
                                 <span class="status-pill status-green">Aktualna</span>
@@ -230,19 +230,19 @@
             <table class="data-table">
                 <thead>
                     <tr>
-                        <th>Data</th>
+                        <th data-sort-type="datetime">Data</th>
                         <th>Wersja</th>
-                        <th class="text-right">Ilość</th>
-                        <th class="text-right">Koszt FIFO</th>
+                        <th data-sort-type="number" class="text-right">Ilość</th>
+                        <th data-sort-type="number" class="text-right">Koszt FIFO</th>
                         <th>Status</th>
-                        <th>Zakończono</th>
-                        <th class="text-right">Akcje</th>
+                        <th data-sort-type="datetime">Zakończono</th>
+                        <th data-sort-type="none" class="text-right">Akcje</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for production in productions %}
                     <tr>
-                        <td>{{ production.date|date:"d.m.Y" }}{% if production.time %}, {{ production.time|time:"H:i" }}{% endif %}</td>
+                        <td data-sort-value="{{ production.date|date:'Y-m-d' }}T{% if production.time %}{{ production.time|time:'H:i:s' }}{% else %}00:00:00{% endif %}">{{ production.date|date:"d.m.Y" }}{% if production.time %}, {{ production.time|time:"H:i" }}{% endif %}</td>
                         <td>
                             {% if production.recipe_version %}
                                 v{{ production.recipe_version.version_number }}
@@ -250,8 +250,8 @@
                                 <span class="muted-small">--</span>
                             {% endif %}
                         </td>
-                        <td class="text-right"><strong>{{ production.quantity_kg|feed_quantity }}</strong></td>
-                        <td class="text-right">
+                        <td data-sort-value="{{ production.quantity_kg|default_if_none:''|unlocalize }}" class="text-right"><strong>{{ production.quantity_kg|feed_quantity }}</strong></td>
+                        <td data-sort-value="{% if production.status == 'COMPLETED' %}{{ production.feed_cost_total|default_if_none:''|unlocalize }}{% endif %}" class="text-right">
                             {% if production.status == 'COMPLETED' %}
                                 <strong>{{ production.feed_cost_total|feed_money }}</strong>
                                 {% if production.feed_cost_is_partial %}
@@ -262,7 +262,7 @@
                             {% endif %}
                         </td>
                         <td><span class="status-pill">{{ production.status_label }}</span></td>
-                        <td>{{ production.completed_at|date:"d.m.Y H:i"|default:"--" }}</td>
+                        <td data-sort-value="{{ production.completed_at|date:'c' }}">{{ production.completed_at|date:"d.m.Y H:i"|default:"--" }}</td>
                         <td class="text-right">
                             <a href="{% url 'edit_production' production.id %}" class="table-link">Edytuj</a>
                         </td>

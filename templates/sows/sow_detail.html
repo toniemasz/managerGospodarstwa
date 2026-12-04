@@ -138,16 +138,16 @@
                     <table class="data-table" id="eventsTable" data-mobile-cards="true">
                         <thead>
                             <tr>
-                                <th>Data zdarzenia</th>
+                                <th data-sort-type="date">Data zdarzenia</th>
                                 <th>Typ</th>
                                 <th>Szczegóły</th>
-                                <th class="text-right">Akcje</th>
+                                <th data-sort-type="none" class="text-right">Akcje</th>
                             </tr>
                         </thead>
                         <tbody>
                             {% for event in sow.all_events %}
                             <tr class="event-row" data-filter="{% if event.is_piglet_transfer %}PIGLET_TRANSFER{% else %}{{ event.event_type }}{% endif %}" data-search="{{ event.event_date }} {{ event.get_event_type_display }}">
-                                <td data-label="Data zdarzenia"><strong>{{ event.event_date|date:"d.m.Y" }}</strong></td>
+                                <td data-sort-value="{{ event.event_date|date:'Y-m-d' }}" data-label="Data zdarzenia"><strong>{{ event.event_date|date:"d.m.Y" }}</strong></td>
                                 <td data-label="Typ">
                                     {% if event.event_type == 'INSEMINATION' %}
                                         <span class="status-pill status-amber">Inseminacja</span>

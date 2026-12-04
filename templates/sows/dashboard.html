@@ -1,6 +1,7 @@
 
 
 {% extends 'base.html' %}
+{% load l10n %}
 {% load action_menu_tags %}
 {% block title %}Maciory{% endblock %}
 
@@ -104,13 +105,13 @@
                    data-mobile-cards="true">
                 <thead>
                     <tr>
-                        <th>Nr kolczyka</th>
+                        <th data-sort-type="natural">Nr kolczyka</th>
                         <th>Status</th>
-                        <th class="text-right">W odchowie</th>
-                        <th>Następna czynność</th>
-                        <th>W stadzie od</th>
-                        <th>Przewidywany poród</th>
-                        <th class="text-right">Akcje</th>
+                        <th data-sort-type="number" class="text-right">W odchowie</th>
+                        <th data-sort-type="date">Następna czynność</th>
+                        <th data-sort-type="date">W stadzie od</th>
+                        <th data-sort-type="date">Poród</th>
+                        <th data-sort-type="none" class="text-right">Akcje</th>
                     </tr>
                 </thead>
 
@@ -120,7 +121,7 @@
                             data-search="{{ sow.ear_tag }}"
                             data-filter="{{ sow.status }}">
 
-                            <td>
+                            <td data-sort-value="{{ sow.ear_tag }}">
                                 <a href="{% url 'sow_detail' sow.id %}"
                                    class="table-link">
                                     <strong>{{ sow.ear_tag }}</strong>
@@ -143,7 +144,7 @@
                                 {% endif %}
                             </td>
 
-                            <td data-label="Aktualnie w odchowie"
+                            <td data-sort-value="{{ sow.piglets_in_care|default_if_none:''|unlocalize }}" data-label="Aktualnie w odchowie"
                                 class="text-right">
                                 {% if sow.piglets_in_care != None %}
                                     <strong>{{ sow.piglets_in_care }}</strong> szt.
@@ -152,7 +153,7 @@
                                 {% endif %}
                             </td>
 
-                            <td>
+                            <td data-sort-value="{{ sow.operational_date|date:'Y-m-d' }}">
                                 <span class="status-pill{% if sow.operational_priority == 'urgent' %} status-red{% elif sow.operational_priority == 'today' %} status-amber{% endif %}">
                                     {{ sow.operational_label }}
                                 </span>
@@ -165,10 +166,24 @@
                                 {% endif %}
                             </td>
 
-                            <td>{{ sow.entry_date|date:"d.m.Y" }}</td>
+                            <td data-sort-value="{{ sow.entry_date|date:'Y-m-d' }}">{{ sow.entry_date|date:"d.m.Y" }}</td>
 
-                            <td>
-                                {{ sow.expected_farrowing_date|date:"d.m.Y"|default:"--" }}
+                            <td data-sort-value="{% if sow.status == 'LACTATING' %}{{ sow.last_farrowing_date|date:'Y-m-d' }}{% else %}{{ sow.expected_farrowing_date|date:'Y-m-d' }}{% endif %}">
+                                <div>
+                                    {% if sow.status == "LACTATING" %}
+                                        {% if sow.last_farrowing_date %}
+                                            {{ sow.last_farrowing_date|date:"d.m.Y" }}
+                                            <br><span class="muted-small">Ostatni poród</span>
+                                        {% else %}
+                                            —
+                                        {% endif %}
+                                    {% elif sow.expected_farrowing_date %}
+                                        {{ sow.expected_farrowing_date|date:"d.m.Y" }}
+                                        <br><span class="muted-small">Przewidywany poród</span>
+                                    {% else %}
+                                        —
+                                    {% endif %}
+                                </div>
                             </td>
 
                             <td class="text-right">
